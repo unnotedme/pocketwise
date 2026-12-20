@@ -1,5 +1,6 @@
 'use client';
 
+import { CategoriesSection } from '@/components/settings/categories-section';
 import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
@@ -21,6 +22,13 @@ export default function SettingsPage() {
             <CardDescription>Signed in as {user.email}</CardDescription>
           </CardHeader>
           <ProfileForm user={user} onSaved={setUser} />
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Categories</CardTitle>
+            <CardDescription>Group your spending and income the way that makes sense to you.</CardDescription>
+          </CardHeader>
+          <CategoriesSection />
         </Card>
         <Card>
           <CardHeader>

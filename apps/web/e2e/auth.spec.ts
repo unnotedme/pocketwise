@@ -20,7 +20,10 @@ test('sign up, complete onboarding, see dashboard, sign out and back in', async 
   await page.getByLabel('Timezone').selectOption('America/Halifax');
   await page.getByRole('button', { name: 'Continue' }).click(); // timezone
   await page.getByText('Me and my household').click();
-  await page.getByRole('button', { name: 'Go to my dashboard' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click(); // budgeting style (saves preferences)
+  await page.getByRole('button', { name: 'Skip for now' }).click(); // account
+  await page.getByRole('button', { name: 'Skip for now' }).click(); // income
+  await page.getByRole('button', { name: 'Skip and go to my dashboard' }).click(); // bills
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Robin');

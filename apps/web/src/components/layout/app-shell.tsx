@@ -4,6 +4,7 @@ import { LogOut, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { QuickAddButton } from '@/components/finance/quick-add';
 import { Logo } from '@/components/ui/logo';
 import { useAuth } from '@/lib/auth-context';
 import { NAV_ITEMS } from '@/lib/nav';
@@ -69,12 +70,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="hidden border-r border-border bg-surface/70 px-4 py-6 lg:flex lg:flex-col lg:gap-6" aria-label="Main">
         <Link href="/dashboard" className="px-2"><Logo /></Link>
+        <QuickAddButton className="w-full" />
         <nav aria-label="Primary" className="flex-1"><NavLinks /></nav>
         <UserBlock />
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/dashboard" onClick={() => setOpen(false)}><Logo /></Link>
+        <div className="flex items-center gap-2">
+        <QuickAddButton />
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -85,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {open ? <X className="h-6 w-6" aria-hidden /> : <Menu className="h-6 w-6" aria-hidden />}
         </button>
+        </div>
       </header>
       {open && (
         <div id="mobile-nav" className="fixed inset-x-0 top-[65px] bottom-0 z-20 flex flex-col gap-6 overflow-y-auto bg-background px-4 py-4 lg:hidden">
