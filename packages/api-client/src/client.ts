@@ -1,5 +1,26 @@
 import type {
+  Account,
   AuthResponse,
+  Bill,
+  BillOccurrence,
+  BillRequest,
+  CalendarRange,
+  Category,
+  CreateAccountRequest,
+  CreateCategoryRequest,
+  Dashboard,
+  IncomeOccurrence,
+  IncomeSource,
+  IncomeSourceRequest,
+  LocalDate,
+  Page,
+  PayBillRequest,
+  ReceiveIncomeRequest,
+  Transaction,
+  TransactionFilter,
+  TransactionRequest,
+  UpdateAccountRequest,
+  UpdateCategoryRequest,
   ChangePasswordRequest,
   ConsentState,
   ConsentType,
@@ -35,6 +56,16 @@ export interface ApiClientOptions {
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** Builds a query string from defined values only (never put personal data in URLs). */
+export function query(params: object): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
 
 interface RequestOptions {
   body?: unknown;
@@ -166,6 +197,56 @@ export function createApiClient(options: ApiClientOptions) {
       recordConsent: (type: ConsentType, granted: boolean, version: string) =>
         raw<ConsentState[]>('POST', '/users/me/consents', { body: { type, granted, version } }),
     },
+    categories: {
+      list: () => raw<Category[]>('GET', '/categories'),
+      create: (body: CreateCategoryRequest) => raw<Category>('POST', '/categories', { body }),
+      update: (id: string, body: UpdateCategoryRequest) => raw<Category>('PATCH', `/categories/${id}`, { body }),
+    },
+    accounts: {
+      list: () => raw<Account[]>('GET', '/accounts'),
+      create: (body: CreateAccountRequest) => raw<Account>('POST', '/accounts', { body }),
+      update: (id: string, body: UpdateAccountRequest) => raw<Account>('PATCH', `/accounts/${id}`, { body }),
+      setBalance: (id: string, currentBalance: string) =>
+        raw<Account>('PUT', `/accounts/${id}/balance`, { body: { currentBalance } }),
+    },
+    transactions: {
+      list: (filter: TransactionFilter = {}) => raw<Page<Transaction>>('GET', `/transactions${query(filter)}`),
+      get: (id: string) => raw<Transaction>('GET', `/transactions/${id}`),
+      create: (body: TransactionRequest) => raw<Transaction>('POST', '/transactions', { body }),
+      update: (id: string, body: TransactionRequest) => raw<Transaction>('PUT', `/transactions/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/transactions/${id}`),
+    },
+    income: {
+      sources: () => raw<IncomeSource[]>('GET', '/income-sources'),
+      create: (body: IncomeSourceRequest) => raw<IncomeSource>('POST', '/income-sources', { body }),
+      update: (id: string, body: IncomeSourceRequest) => raw<IncomeSource>('PUT', `/income-sources/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/income-sources/${id}`),
+      occurrences: (from: LocalDate, to: LocalDate) =>
+        raw<IncomeOccurrence[]>('GET', `/income-occurrences${query({ from, to })}`),
+      receive: (id: string, body: ReceiveIncomeRequest = {}) =>
+        raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/receive`, { body }),
+      miss: (id: string) => raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/miss`),
+      reset: (id: string) => raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/reset`),
+    },
+    bills: {
+      list: () => raw<Bill[]>('GET', '/bills'),
+      create: (body: BillRequest) => raw<Bill>('POST', '/bills', { body }),
+      update: (id: string, body: BillRequest) => raw<Bill>('PUT', `/bills/${id}`, { body }),
+      cancel: (id: string) => raw<Bill>('POST', `/bills/${id}/cancel`),
+      reactivate: (id: string) => raw<Bill>('POST', `/bills/${id}/reactivate`),
+      remove: (id: string) => raw<void>('DELETE', `/bills/${id}`),
+      occurrences: (from: LocalDate, to: LocalDate) =>
+        raw<BillOccurrence[]>('GET', `/bill-occurrences${query({ from, to })}`),
+      changeAmount: (id: string, amount: string) =>
+        raw<BillOccurrence>('PATCH', `/bill-occurrences/${id}`, { body: { amount } }),
+      pay: (id: string, body: PayBillRequest = {}) =>
+        raw<BillOccurrence>('POST', `/bill-occurrences/${id}/payments`, { body }),
+      undoPayment: (paymentId: string) => raw<BillOccurrence>('DELETE', `/bill-payments/${paymentId}`),
+      skip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/skip`),
+      unskip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/unskip`),
+    },
+    dashboard: () => raw<Dashboard>('GET', '/dashboard'),
+    calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),
     meta: {
       currencies: () => raw<CurrencyOption[]>('GET', '/meta/currencies', { auth: false }),
       timezones: () => raw<string[]>('GET', '/meta/timezones', { auth: false }),
