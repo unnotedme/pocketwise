@@ -11,7 +11,7 @@ export function PendingModule({ title, icon, summary, phase }: {
   phase: number;
 }) {
   return (
-    <Screen>
+    <Screen underHeader>
       <Text style={text.title} accessibilityRole="header">{title}</Text>
       <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[10] }}>
         <View style={{ backgroundColor: theme.colors.primaryLight, borderRadius: 999, padding: 12 }}>

@@ -15,10 +15,11 @@ import { MIN_TOUCH, softShadow, text, theme } from '@/theme';
 
 const { colors, radii, spacing } = theme;
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/** `underHeader`: the screen sits below a navigator header, which already handles the top inset. */
+export function Screen({ children, scroll = true, underHeader = false }: { children: ReactNode; scroll?: boolean; underHeader?: boolean }) {
   const content = <View style={styles.screenInner}>{children}</View>;
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.screen} edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>{content}</ScrollView> : content}
     </SafeAreaView>
   );

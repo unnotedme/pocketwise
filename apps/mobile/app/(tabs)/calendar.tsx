@@ -84,7 +84,7 @@ export default function CalendarScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['left', 'right']}>
       <SectionList
         sections={sections}
         keyExtractor={(it) => (it.kind === 'bill' ? it.bill.id : it.income.id)}
@@ -98,7 +98,6 @@ export default function CalendarScreen() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
         ListHeaderComponent={
           <View style={{ gap: theme.spacing[2] }}>
-            <Text style={text.title} accessibilityRole="header">Calendar</Text>
             <Text style={text.muted}>Bills and paydays for the next 30 days.</Text>
             {isLoading && <ActivityIndicator accessibilityLabel="Loading calendar" />}
             {error && <Text style={text.body}>We couldn’t load your calendar. Pull down to try again.</Text>}

@@ -45,7 +45,7 @@ export default function AddScreen() {
   });
 
   return (
-    <Screen>
+    <Screen underHeader>
       <Text style={text.title} accessibilityRole="header">Add an expense</Text>
       <Text style={text.muted}>Dated today{everyday ? ' and taken from your everyday account' : ''}. Add more detail on the web app.</Text>
       {added && (

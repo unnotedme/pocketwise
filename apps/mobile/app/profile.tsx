@@ -20,7 +20,7 @@ export default function ProfileScreen() {
   if (!user) return null;
 
   return (
-    <Screen>
+    <Screen underHeader>
       <Card>
         <Text style={text.heading}>{user.displayName}</Text>
         <Text style={text.muted}>{user.email}</Text>

@@ -32,7 +32,7 @@ export default function ActivityScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['left', 'right']}>
       <FlatList
         data={data?.items ?? []}
         keyExtractor={(t) => t.id}
@@ -42,7 +42,6 @@ export default function ActivityScreen() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
         ListHeaderComponent={
           <View style={{ gap: theme.spacing[2], marginBottom: theme.spacing[3] }}>
-            <Text style={text.title} accessibilityRole="header">Activity</Text>
             {isLoading && <ActivityIndicator accessibilityLabel="Loading transactions" />}
             {error && <Text style={text.body}>We couldn’t load your transactions. Pull down to try again.</Text>}
           </View>
