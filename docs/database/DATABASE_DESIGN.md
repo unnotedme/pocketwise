@@ -55,28 +55,45 @@ per `(user_id, consent_type)`.
 `id, actor_user_id null, action, entity_type, entity_id, metadata jsonb, ip_hash,
 created_at`. Never stores tokens, passwords or account numbers; IPs stored as salted hashes.
 
+## Implemented (Phase 2) — V2 `personal_budgeting`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| categories | `owner_user_id` null = system default (20 seeded rows, fixed UUIDs `…0101–0115` expense, `…0201–0205` income), name, kind (EXPENSE/INCOME), icon, color, archived_at. Active names unique per owner+kind, case-insensitive (archived_at) |
+| financial_accounts | owner_user_id, name, type (CHEQUING/SAVINGS/CREDIT_CARD/LINE_OF_CREDIT/CASH/INVESTMENT/OTHER), currency, institution_name, mask (`CHECK mask ~ '^[0-9]{4}$'`), opening_balance, opening_date, `balance_recorded_at`, include_in_available, archived_at. `connection_id` / provider columns arrive in phase 4 |
+| transactions | owner_user_id, account_id, transfer_account_id, category_id, description, amount (> 0), currency, direction (DEBIT/CREDIT/TRANSFER), transaction_date, status (PENDING/POSTED), source (MANUAL/BANK_IMPORT/RECURRING/ADJUSTMENT), payment_method, notes, deleted_at. CHECK: transfers need two different accounts and no category. Indexes `(owner_user_id, transaction_date desc)`, `(account_id)` |
+| income_sources | owner_user_id, name, type, amount, currency, amount_basis (NET/GROSS), account_id, category_id, embedded `recurrence_*` columns, active, notes, deleted_at |
+| income_occurrences | income_source_id, expected_date, expected_amount, status (EXPECTED/RECEIVED/MISSED), received_amount, received_on, transaction_id; `UNIQUE(income_source_id, expected_date)`; unique partial index on transaction_id |
+| bills | owner_user_id, name, amount, currency, category_id, account_id, embedded `recurrence_*` columns, autopay, reminder_days_before, status (ACTIVE/CANCELLED), notes, deleted_at |
+| bill_occurrences | bill_id, due_date, amount, status (**UPCOMING/PAID/SKIPPED** stored; DUE/OVERDUE derived); `UNIQUE(bill_id, due_date)` |
+| bill_payments | bill_occurrence_id, owner_user_id, amount (> 0), paid_on, transaction_id null (unique partial index; the account is on the linked transaction) |
+
+Design notes:
+- **Recurrence is embedded** (`recurrence_frequency, recurrence_interval, recurrence_anchor_date, recurrence_day_of_month,
+  recurrence_second_day, recurrence_end_date`) rather than a `recurrence_rules` table: every rule belongs to exactly one
+  bill or income source, and embedding avoids orphan rules and extra joins. Anchor dates are limited to 2000–2100.
+- **Occurrences are generated lazily** for a requested range with `INSERT … ON CONFLICT DO NOTHING`, so concurrent
+  requests and retries never duplicate rows. Editing a schedule, amount or currency deletes unsettled occurrences
+  dated today or later; they regenerate on the next read.
+- **Balances are computed, never stored** (see API spec). Restating a balance updates `opening_balance`,
+  `opening_date` and `balance_recorded_at`.
+- **DUE/OVERDUE are derived** from the user's timezone at read time, so no scheduler is needed to flip statuses.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
 | --- | --- | --- |
+| financial_connections, provider columns on financial_accounts/transactions | 4 | see below; `UNIQUE(account_id, provider_transaction_id)` for dedup |
+| ownership / household_id on bills, transactions, income_sources | 3 | `CHECK (ownership = 'PRIVATE' OR household_id IS NOT NULL)` |
 | households | 3 | name, owner via members, default_currency, deleted_at |
 | household_members | 3 | household_id, user_id, role (OWNER/MEMBER), status, joined_at; `UNIQUE(household_id,user_id)`; partial unique on user_id where active (A1) |
 | household_invitations | 3 | household_id, email, invited_by, token_hash, status (PENDING/ACCEPTED/DECLINED/REVOKED/EXPIRED), expires_at |
 | financial_connections | 4 | owner_user_id, provider, provider_item_id (unique per provider), encrypted_access_token (bytea), key_id, status, last_synced_at, sync_cursor |
-| financial_accounts | 2/4 | owner_user_id, connection_id null (manual accounts allowed), provider_account_id, name, mask (last 4 only), type, currency, current/available balance NUMERIC, include_in_available |
-| recurrence_rules | 2 | frequency (WEEKLY/BIWEEKLY/TWICE_MONTHLY/MONTHLY/QUARTERLY/ANNUALLY/IRREGULAR), interval, anchor_date, day_of_month, second_day_of_month, end_date |
-| income_sources | 2 | owner_user_id, household_id null, type, name, amount, currency, amount_basis (GROSS/NET), recurrence_rule_id, account_id, active, share_with_household |
-| income_occurrences | 2 | income_source_id, expected_date, expected_amount, status (EXPECTED/RECEIVED/MISSED), received_amount, received_at, transaction_id; `UNIQUE(income_source_id, expected_date)` |
-| categories | 2 | owner_user_id null (null = system default), household_id null, name, icon, color, kind (EXPENSE/INCOME), archived |
-| transactions | 2 | owner_user_id, household_id, account_id, category_id, description, amount, currency, direction (DEBIT/CREDIT), transaction_date, ownership, source, status (PENDING/POSTED/VOID), payment_method, notes, provider_transaction_id, deleted_at; `UNIQUE(account_id, provider_transaction_id)` for dedup; indexes `(owner_user_id, transaction_date desc)`, `(household_id, transaction_date desc)` |
 | transaction_splits | 3 | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
-| transaction_matches | 2/4 | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
-| bills | 2 | owner_user_id, household_id, name, amount, currency, category_id, recurrence_rule_id, ownership, responsible_user_id, account_id, autopay, reminder_days_before, status (ACTIVE/CANCELLED) |
-| bill_occurrences | 2 | bill_id, due_date, amount, status (UPCOMING/DUE/PAID/OVERDUE/SKIPPED/CANCELLED); `UNIQUE(bill_id, due_date)` |
-| bill_payments | 2 | bill_occurrence_id, transaction_id null, amount, paid_on, recorded_by |
-| budgets | 2 | owner_user_id, household_id, scope (PERSONAL/HOUSEHOLD), period (MONTHLY), period_start, amount, currency, warning_threshold_pct |
-| budget_categories | 2 | budget_id, category_id, amount |
-| savings_goals | 2 | owner_user_id, household_id, name, target_amount, current_amount, target_date, monthly_contribution |
+| transaction_matches | 4 | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
+| budgets | 3 | owner_user_id, household_id, scope (PERSONAL/HOUSEHOLD), period (MONTHLY), period_start, amount, currency, warning_threshold_pct |
+| budget_categories | 3 | budget_id, category_id, amount |
+| savings_goals | 3 | owner_user_id, household_id, name, target_amount, current_amount, target_date, monthly_contribution |
 | reminders | 5 | owner_user_id, type, entity_type/id, scheduled_for, status |
 | notifications | 5 | user_id, type, channel, title, body, idempotency_key UNIQUE, status (PENDING/SENT/FAILED/READ), attempts, next_attempt_at, sent_at, read_at |
 | notification_preferences | 5 | user_id, type, channel, enabled, lead_days, quiet hours; `UNIQUE(user_id,type,channel)` |
@@ -84,7 +101,9 @@ created_at`. Never stores tokens, passwords or account numbers; IPs stored as sa
 
 ## Data retention & deletion
 
-Account deletion: revoke tokens, anonymize `users` PII (email → `deleted+{id}@invalid`,
-display name cleared), hard-delete private financial data in a background job after a short
-grace period, transfer or delete shared household data according to household rules, and
-retain audit records with the actor reference only. Documented in the privacy notes.
+Account deletion (implemented): in one transaction, revoke tokens, anonymize `users` PII
+(email → `deleted+{id}@invalid`, display name cleared) and **immediately hard-delete** the user's
+financial data (bill payments → occurrences → bills, income occurrences → sources, transactions,
+accounts, custom categories; `FinancialDataEraser`). There is no grace period, so deletion cannot be
+undone. Audit records are retained with the actor reference only. Shared household data rules arrive
+with phase 3.

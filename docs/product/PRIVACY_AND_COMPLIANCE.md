@@ -18,8 +18,8 @@
 | Accountability | Audit log of security-relevant events (`audit_logs`); a privacy officer is needed before beta. |
 | Identifying purposes | Consent records (`user_consents`) with version for Terms and Privacy Policy; purposes listed in the Privacy Policy (draft). |
 | Consent | Explicit acceptance at sign-up; separate, revocable consents for marketing email and bank-data access (phase 4). |
-| Limiting collection | Only email, display name and preferences in M1. No SIN, DOB or address. Bank connections are optional. |
-| Limiting use, disclosure, retention | Account deletion anonymizes PII right away; a retention job will purge private financial data (phase 2+). Audit IPs are salted hashes. |
+| Limiting collection | Email, display name and preferences; in phase 2, manually entered accounts, transactions, income and bills. Account numbers are never collected (only an optional last-4 "mask", enforced by a DB CHECK). No SIN, DOB or address. Bank connections are optional. |
+| Limiting use, disclosure, retention | Account deletion anonymizes PII and hard-deletes all of the user's financial records in the same transaction (no grace period). Audit IPs are salted hashes. Soft-deleted transactions/bills of active accounts are retained until account deletion; a purge policy for those is still to be decided. |
 | Accuracy | Users can edit their profile at any time. |
 | Safeguards | BCrypt passwords; hashed single-use tokens; rotating refresh tokens with reuse detection; HttpOnly cookies; TLS; encryption at rest (managed DB); KMS-encrypted provider tokens (phase 4); rate limiting; no secrets or PII in logs. |
 | Openness | Public Privacy Policy (draft placeholder today). |
