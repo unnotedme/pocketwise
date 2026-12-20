@@ -41,6 +41,11 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # Email delivery problems must not mark the API unhealthy (and pull it out of a load balancer);
+    # send failures are handled and logged by the EmailSender instead.
+    mail:
+      enabled: false
 
 springdoc:
   api-docs:

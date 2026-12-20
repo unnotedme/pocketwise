@@ -21,6 +21,11 @@ public final class MoneyMath {
         return amount.setScale(SCALE, ROUNDING);
     }
 
+    /** Wire format: plain decimal string with exactly two decimals, e.g. "12.30". */
+    public static String format(BigDecimal amount) {
+        return amount == null ? null : normalize(amount).toPlainString();
+    }
+
     /** Parses a decimal string strictly (no exponent notation, at most 2 decimals). */
     public static BigDecimal parse(String value) {
         if (value == null || !value.matches("-?\\d{1,17}(\\.\\d{1,2})?")) {

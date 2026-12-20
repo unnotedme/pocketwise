@@ -127,3 +127,13 @@ describe('api client', () => {
     await expect(api.meta.currencies()).rejects.toMatchObject({ code: 'NETWORK_ERROR', status: 0 });
   });
 });
+
+describe('query()', () => {
+  it('drops empty values and encodes the rest', async () => {
+    const { query } = await import('./client');
+    expect(query({ from: '2026-12-01', q: 'tim hortons & co', page: 0, accountId: undefined, x: '' })).toBe(
+      '?from=2026-12-01&q=tim+hortons+%26+co&page=0',
+    );
+    expect(query({})).toBe('');
+  });
+});

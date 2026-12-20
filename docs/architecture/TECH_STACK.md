@@ -59,3 +59,22 @@ below WCAG AA's 4.5:1 for body text. Secondary text uses `#5F6B63` (5.14:1). Err
 **D8 — Same-origin web API.** Next.js rewrites `/api/v1/*` to the API, so the refresh cookie stays first-party and
 CORS stays strict. Cookie-authenticated refresh/logout calls must also send `X-Pocketwise-Client`, which a
 cross-site form cannot do.
+
+**D9 — Embedded recurrence, lazy idempotent occurrences.** Schedules live in `recurrence_*` columns on bills and
+income sources (one rule per owner, no orphans). Occurrences are generated on read for the requested window with
+`ON CONFLICT DO NOTHING`; there is no background generator to fail or double-run. Month-based schedules compute each
+date from the anchor month and clamp the day (31 → last day), so a Jan 31 bill lands on Feb 28/29 and back on Mar 31.
+
+**D10 — Derived states and balances.** `DUE`/`OVERDUE` bill states and account balances are computed at read time
+from stored facts (dates, payments, transactions) in the user's timezone. Nothing can drift out of sync and no
+nightly job is required. Revisit balance computation if per-account transaction counts get large (add a snapshot).
+
+**D11 — Available-to-spend is conservative by construction.** Only money already in included accounts counts;
+expected income is never added; bills due before the next payday (and recent overdue bills) are subtracted. Every
+term is returned by the API and shown in a "How is this calculated?" panel. No currency conversion: other
+currencies are excluded and flagged.
+
+**D12 — Bill payments and paydays create linked transactions.** So balances stay correct without double entry.
+The link is enforced both ways: deleting the transaction undoes the payment (synchronous domain event inside the
+same DB transaction), and a linked transaction's amount/direction can't be edited separately. Users can opt out
+("I already recorded it") to avoid double counting.

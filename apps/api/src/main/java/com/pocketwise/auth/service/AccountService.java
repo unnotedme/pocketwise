@@ -6,6 +6,7 @@ import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.user.entity.User;
 import com.pocketwise.user.repository.UserRepository;
+import com.pocketwise.user.service.FinancialDataEraser;
 import com.pocketwise.user.service.UserService;
 import java.time.Clock;
 import java.util.UUID;
@@ -22,15 +23,17 @@ public class AccountService {
     private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final FinancialDataEraser financialData;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserService userService, SessionService sessions,
-            PasswordEncoder passwordEncoder, AuditService audit, Clock clock) {
+            PasswordEncoder passwordEncoder, AuditService audit, FinancialDataEraser financialData, Clock clock) {
         this.users = users;
         this.userService = userService;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.audit = audit;
+        this.financialData = financialData;
         this.clock = clock;
     }
 
@@ -47,14 +50,15 @@ public class AccountService {
     }
 
     /**
-     * Deletes the account: revokes all sessions and anonymizes personal data immediately.
-     * Financial records added in later milestones are purged by a retention job (see DATABASE_DESIGN.md).
+     * Deletes the account: revokes all sessions, hard-deletes private financial records and anonymizes
+     * personal data, all in one transaction. The audit trail keeps only the actor reference.
      */
     @Transactional
     public void deleteAccount(UUID userId, String password, String ip) {
         User user = userService.requireActive(userId);
         verifyPassword(user, password);
         sessions.revokeAll(userId);
+        financialData.eraseAll(userId);
         user.anonymizeAndDelete(clock.instant());
         users.save(user);
         audit.record(AuditAction.ACCOUNT_DELETED, userId, ip);

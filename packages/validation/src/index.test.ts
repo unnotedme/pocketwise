@@ -76,3 +76,53 @@ describe('money amounts', () => {
     expect(positiveMoneyAmountSchema.safeParse(v).success).toBe(false);
   });
 });
+
+describe('budgeting schemas', () => {
+  it('normalizes typed amounts and rejects unsafe ones', async () => {
+    const { amountInputSchema, balanceInputSchema } = await import('./index');
+    expect(amountInputSchema.parse(' $1,234.5 ')).toBe('1234.5');
+    for (const bad of ['', '0', '0.00', '-3', '1.234', '1e3', 'abc', '10000000000.00']) {
+      expect(amountInputSchema.safeParse(bad).success, bad).toBe(false);
+    }
+    expect(balanceInputSchema.parse('-300')).toBe('-300');
+  });
+
+  it('quick add needs only amount and description', async () => {
+    const { quickAddSchema } = await import('./index');
+    expect(quickAddSchema.safeParse({ amount: '4.50', description: 'Coffee' }).success).toBe(true);
+    expect(quickAddSchema.safeParse({ amount: '4.50', description: '  ' }).success).toBe(false);
+  });
+
+  it('transfers need two different accounts', async () => {
+    const { transactionSchema } = await import('./index');
+    const a = '11111111-1111-4111-8111-111111111111';
+    const base = { amount: '10', description: 'Move', direction: 'TRANSFER', transactionDate: '2026-12-20' } as const;
+    expect(transactionSchema.safeParse({ ...base, accountId: a }).success).toBe(false);
+    expect(transactionSchema.safeParse({ ...base, accountId: a, transferAccountId: a }).success).toBe(false);
+    expect(
+      transactionSchema.safeParse({ ...base, accountId: a, transferAccountId: '22222222-2222-4222-8222-222222222222' })
+        .success,
+    ).toBe(true);
+  });
+
+  it('validates schedules like the API', async () => {
+    const { scheduleSchema } = await import('./index');
+    expect(scheduleSchema.safeParse({ frequency: 'MONTHLY', startDate: '2026-01-31' }).success).toBe(true);
+    expect(scheduleSchema.parse({ frequency: 'MONTHLY', startDate: '2026-01-31', dayOfMonth: '' }).dayOfMonth).toBeUndefined();
+    expect(scheduleSchema.parse({ frequency: 'MONTHLY', startDate: '2026-01-31', dayOfMonth: '15' }).dayOfMonth).toBe(15);
+    expect(
+      scheduleSchema.safeParse({ frequency: 'TWICE_MONTHLY', startDate: '2026-01-01', dayOfMonth: 20, secondDayOfMonth: 5 })
+        .success,
+    ).toBe(false);
+    expect(
+      scheduleSchema.safeParse({ frequency: 'WEEKLY', startDate: '2026-02-01', endDate: '2026-01-01' }).success,
+    ).toBe(false);
+  });
+
+  it('accepts only the last four digits of an account number', async () => {
+    const { accountSchema } = await import('./index');
+    const base = { name: 'Main', type: 'CHEQUING', currency: 'CAD', currentBalance: '10', includeInAvailable: true } as const;
+    expect(accountSchema.safeParse({ ...base, mask: '1234' }).success).toBe(true);
+    expect(accountSchema.safeParse({ ...base, mask: '4111111111111111' }).success).toBe(false);
+  });
+});
