@@ -1,0 +1,50 @@
+import { addDays, formatMoney, todayIn, type LocalDate } from '@pocketwise/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { api } from './api';
+import { useAuth } from './auth';
+
+/** All finance queries share one prefix so any write can refresh everything at once (mirrors web). */
+export const financeKeys = {
+  all: ['finance'] as const,
+  dashboard: ['finance', 'dashboard'] as const,
+  accounts: ['finance', 'accounts'] as const,
+  categories: ['finance', 'categories'] as const,
+  recent: (page: number) => ['finance', 'transactions', page] as const,
+  agenda: (from: string, to: string) => ['finance', 'calendar', from, to] as const,
+};
+
+export function useInvalidateFinance() {
+  const qc = useQueryClient();
+  return useCallback(() => qc.invalidateQueries({ queryKey: financeKeys.all }), [qc]);
+}
+
+export const useDashboard = () => useQuery({ queryKey: financeKeys.dashboard, queryFn: () => api.dashboard() });
+export const useAccounts = () => useQuery({ queryKey: financeKeys.accounts, queryFn: () => api.accounts.list() });
+export const useCategories = () =>
+  useQuery({ queryKey: financeKeys.categories, queryFn: () => api.categories.list(), staleTime: 5 * 60_000 });
+export const useTransactionsPage = (page: number) =>
+  useQuery({ queryKey: financeKeys.recent(page), queryFn: () => api.transactions.list({ page, size: 30 }) });
+export function useAgenda(today: LocalDate, days = 30) {
+  const from = addDays(today, -7);
+  const to = addDays(today, days);
+  return useQuery({ queryKey: financeKeys.agenda(from, to), queryFn: () => api.calendar(from, to) });
+}
+
+export function useToday(): LocalDate {
+  const { user } = useAuth();
+  return todayIn(user?.timezone ?? 'America/Halifax');
+}
+
+export function useLocale(): string {
+  const { user } = useAuth();
+  return user?.locale ?? 'en-CA';
+}
+
+export const money = (amount: string, currency: string) => formatMoney(amount, currency);
+
+/** Everyday account: first non-archived account that counts toward available-to-spend. */
+export function useEverydayAccountId(): string | null {
+  const { data } = useAccounts();
+  return data?.find((a) => !a.archived && a.includeInAvailable)?.id ?? null;
+}
