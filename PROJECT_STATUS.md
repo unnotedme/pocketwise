@@ -61,10 +61,22 @@ Bugs found and fixed during that verification: a bill payment recorded without a
 now defaults to the everyday account; form selects lost their default while categories/accounts were loading; a
 reactive form reset could wipe text being typed.
 
+## Running the iOS app locally
+1. `docker compose up -d postgres mailpit`, then the API: `PORT=8088 ./mvnw spring-boot:run` (in `apps/api`).
+2. `apps/mobile/.env.local` (git-ignored): `EXPO_PUBLIC_API_URL=http://localhost:8088`.
+3. `python3 scripts/seed-dev-data.py` creates a demo user with sample data (local APIs only).
+4. `pnpm --filter @pocketwise/mobile ios` (or `npx expo prebuild -p ios`, then open
+   `apps/mobile/ios/Pocketwise.xcworkspace` in Xcode and press Run while `npx expo start` is running).
+   Needs Xcode selected (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`) and CocoaPods.
+
 ## Phase 2 known gaps / limitations
 - **Mobile parity:** mobile can't yet create or edit accounts, income sources or bills, edit or delete transactions,
   pay a different amount or date, or manage categories. These are web-only for now (planned for phase 6).
-- Mobile screens have been unit-tested and bundled but **not run in a simulator** (Xcode is not installed on the dev machine).
+- Mobile now builds with Xcode 26.3 and runs in the iOS Simulator (checked on an iPhone 17 Pro against the local API with
+  demo data; Home numbers verified by hand). Still not run on a physical device, and there are no Maestro flows yet.
+- **Local patch:** `patches/expo-modules-jsi@58.0.24.patch` works around a Swift 6.2 (Xcode 26.3) data-race error in
+  Expo's `expo-modules-jsi`. macOS 15 can't run Xcode 26.4+, which compiles the unpatched code. Drop the patch when
+  upgrading Xcode or Expo.
 - No currency conversion: accounts and transactions in non-default currencies are excluded from dashboard totals (flagged in the UI).
 - The `Idempotency-Key` header is not enforced yet (schedule generation is idempotent by DB constraint).
 - Reminder days are stored on bills, but no reminders are sent until phase 5.
@@ -134,7 +146,7 @@ reactive form reset could wipe text being typed.
 - Mobile has no password change, account deletion or email-verification deep link yet (available on web).
 - The local API port 8080 may be taken on some machines; run the API with `PORT=8088` and the web app with
   `POCKETWISE_API_URL=http://localhost:8088` (Playwright then needs only the web app on :3000).
-- The mobile app has been bundled but not yet run in a simulator or on a device; no Maestro flows yet.
+- The mobile app has not yet been run on a physical device; no Maestro flows yet.
 - Google/Apple sign-in not implemented (planned for phase 7; the data model allows a null password).
 - Terms and Privacy Policy are draft placeholders that need legal review.
 - Sentry is not wired up yet (`SENTRY_DSN` reserved).
