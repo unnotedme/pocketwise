@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/dist
+**/.expo
+apps/api/target
+apps/mobile
+**/test-results
+**/playwright-report
+.git
+.env
+.env.*

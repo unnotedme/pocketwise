@@ -1,0 +1,8 @@
+# Production: every secret must come from the environment / secret manager.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+pocketwise:
+  cookie-secure: true

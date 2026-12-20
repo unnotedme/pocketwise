@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: pocketwise-api
+  profiles:
+    default: dev
+  datasource:
+    url: ${POCKETWISE_DB_URL:jdbc:postgresql://localhost:5433/pocketwise}
+    username: ${POCKETWISE_DB_USERNAME:pocketwise}
+    password: ${POCKETWISE_DB_PASSWORD:pocketwise-dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; never auto-generate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+pocketwise:
+  jwt:
+    secret: ${POCKETWISE_JWT_SECRET:}
+    issuer: ${POCKETWISE_JWT_ISSUER:https://api.pocketwise.local}
+    access-token-ttl: ${POCKETWISE_ACCESS_TOKEN_TTL:PT15M}
+    refresh-token-ttl: ${POCKETWISE_REFRESH_TOKEN_TTL:P30D}
+  web-base-url: ${POCKETWISE_WEB_BASE_URL:http://localhost:3000}
+  cors-allowed-origins: ${POCKETWISE_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  cookie-secure: ${POCKETWISE_COOKIE_SECURE:true}
+  audit-ip-salt: ${POCKETWISE_AUDIT_IP_SALT:}
+  email:
+    provider: ${POCKETWISE_EMAIL_PROVIDER:smtp}
+    from: ${POCKETWISE_EMAIL_FROM:Pocketwise <hello@pocketwise.local>}
+  rate-limit:
+    auth-requests-per-minute: 20
+    login-failures-per-window: 5
+    login-failure-window: PT15M
+
+logging:
+  level:
+    root: INFO
+    com.pocketwise: INFO

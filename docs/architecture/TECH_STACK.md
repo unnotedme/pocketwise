@@ -1,0 +1,61 @@
+# Technology Stack
+
+Versions are pinned in each package manifest; this file records *why*.
+
+| Layer | Choice | Notes |
+| --- | --- | --- |
+| Monorepo | pnpm workspaces (`node-linker=hoisted`) | Hoisted layout is what Expo/Metro supports best in monorepos. |
+| Web | Next.js 16 (App Router), React 19, TypeScript strict | Rewrites `/api/v1/*` to the API → same-origin cookies. |
+| Web styling | Tailwind CSS v4 + tokens from `@pocketwise/design-tokens` | Tokens exposed as CSS variables via `@theme`. |
+| Web components | shadcn/ui patterns (Radix primitives, `class-variance-authority`, `tailwind-merge`) | Components live in `apps/web/src/components/ui`, owned by us. |
+| Charts | Recharts | Every chart gets a text/table alternative. |
+| Forms | React Hook Form + Zod (`@pocketwise/validation`) | Same schemas on web and mobile. |
+| Data fetching | TanStack Query v5 | |
+| Mobile | Expo (SDK 58), Expo Router, React Native, TypeScript strict | |
+| Mobile styling | `StyleSheet` + typed theme generated from design tokens | See decision D3. |
+| Mobile secure storage | `expo-secure-store` | Refresh token only. |
+| Backend | Java 21 language level (runs on JDK 21–25), Spring Boot 4.2, Spring Security, Spring Data JPA/Hibernate, Bean Validation, Maven | |
+| API docs | springdoc-openapi 3 (`/swagger-ui.html`, `/v3/api-docs`) | Disabled in prod by default. |
+| Auth tokens | Spring Security OAuth2 Resource Server + Nimbus JOSE (HS256) | No hand-rolled JWT parsing. |
+| Database | PostgreSQL 17, Flyway | `ddl-auto=validate` everywhere; Flyway owns the schema. |
+| Email (dev) | Mailpit via SMTP | UI at http://localhost:8025. |
+| Tests (API) | JUnit 5, Mockito, Spring Boot Test, Testcontainers (PostgreSQL) | |
+| Tests (web) | Vitest, React Testing Library, Playwright | |
+| Tests (mobile) | jest-expo + React Native Testing Library; Maestro flows | |
+| CI | GitHub Actions | |
+| Containers | Docker, Docker Compose | |
+| Monitoring | Sentry (planned, env-gated) | |
+
+## Decisions
+
+**D1 — Modular monolith.** One API deployable; modules separated by package. Revisit only
+if a module has a genuinely different scaling or compliance profile (bank sync is the most
+likely candidate).
+
+**D2 — HS256 JWT access tokens + rotating opaque refresh tokens.** Simple to operate with
+one API. Move to asymmetric keys (RS256/EdDSA with JWKS) if other services need to verify
+tokens.
+
+**D3 — Mobile styling without NativeWind (for now).** NativeWind's stable line targets
+Tailwind v3 while the web uses Tailwind v4; mixing majors in one workspace adds fragile
+build config. The mobile app uses `StyleSheet` with a theme object generated from the same
+design tokens, so colors/spacing/radii stay in sync. Revisit when NativeWind v5 (Tailwind v4)
+is stable.
+
+**D4 — Shared packages ship TypeScript source.** `@pocketwise/*` packages export `src/`
+directly; Next.js (`transpilePackages`) and Metro compile them. No separate build step.
+
+**D5 — Spring Boot 4.x.** Spring Boot 3.5 open-source support ended in 2026; 4.x is the
+supported line and runs on JDK 25 (the version installed for development).
+
+**D6 — Mailpit for dev email.** Verification/reset links are delivered to a local inbox
+rather than logged, so tokens never appear in logs.
+
+**D7 — Accessible secondary text colour.** The suggested `#758078` measures 3.79:1 on the ivory background,
+below WCAG AA's 4.5:1 for body text. Secondary text uses `#5F6B63` (5.14:1). Error text uses a darker
+`dangerStrong` (`#A4504B`, 5.49:1); the softer `danger` (`#C66D68`, 3.63:1) is kept for borders and fills only.
+`packages/design-tokens/src/tokens.test.ts` enforces these ratios.
+
+**D8 — Same-origin web API.** Next.js rewrites `/api/v1/*` to the API, so the refresh cookie stays first-party and
+CORS stays strict. Cookie-authenticated refresh/logout calls must also send `X-Pocketwise-Client`, which a
+cross-site form cannot do.

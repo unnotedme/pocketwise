@@ -1,0 +1,35 @@
+# deps
+node_modules/
+.pnpm-store/
+# builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+# java
+apps/api/target/
+*.class
+# expo
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/dist/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# env & secrets
+.env
+.env.*
+!.env.example
+# os / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

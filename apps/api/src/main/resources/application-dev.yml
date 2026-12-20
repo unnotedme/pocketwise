@@ -1,0 +1,10 @@
+# Local development only. These defaults are NOT secrets and must never be used elsewhere.
+pocketwise:
+  jwt:
+    secret: ${POCKETWISE_JWT_SECRET:ZGV2LW9ubHktcG9ja2V0d2lzZS1qd3Qtc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkw}
+  cookie-secure: ${POCKETWISE_COOKIE_SECURE:false}
+  audit-ip-salt: ${POCKETWISE_AUDIT_IP_SALT:dev-only-salt}
+  cors-allowed-origins: ${POCKETWISE_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8081}
+logging:
+  level:
+    com.pocketwise: DEBUG

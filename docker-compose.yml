@@ -1,0 +1,66 @@
+# Local development stack.
+#   docker compose up -d postgres mailpit        # infra only (run apps locally)
+#   docker compose --profile full up --build     # everything in containers
+name: pocketwise
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pocketwise}
+      POSTGRES_USER: ${POSTGRES_USER:-pocketwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pocketwise-dev}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      POCKETWISE_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pocketwise}
+      POCKETWISE_DB_USERNAME: ${POSTGRES_USER:-pocketwise}
+      POCKETWISE_DB_PASSWORD: ${POSTGRES_PASSWORD:-pocketwise-dev}
+      # Dev-only fallback (same value as application-dev.yml); always set a real secret outside local dev.
+      POCKETWISE_JWT_SECRET: ${POCKETWISE_JWT_SECRET:-ZGV2LW9ubHktcG9ja2V0d2lzZS1qd3Qtc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkw}
+      POCKETWISE_WEB_BASE_URL: http://localhost:3000
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+    ports:
+      - "8080:8080"
+
+  web:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        POCKETWISE_API_URL: http://api:8080
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

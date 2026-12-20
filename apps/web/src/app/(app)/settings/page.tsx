@@ -1,0 +1,45 @@
+'use client';
+
+import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
+import { ProfileForm } from '@/components/settings/profile-form';
+import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { useAuth } from '@/lib/auth-context';
+
+export default function SettingsPage() {
+  const { user, setUser } = useAuth();
+  if (!user) return null;
+  return (
+    <>
+      <PageHeader title="Settings" description="Your profile, preferences and privacy." />
+      {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Profile & preferences</CardTitle>
+            <CardDescription>Signed in as {user.email}</CardDescription>
+          </CardHeader>
+          <ProfileForm user={user} onSaved={setUser} />
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>Changing your password signs you out on other devices.</CardDescription>
+          </CardHeader>
+          <ChangePasswordForm />
+        </Card>
+        <Card className="border-danger/40">
+          <CardHeader>
+            <CardTitle>Delete account</CardTitle>
+            <CardDescription>
+              Permanently removes your personal information. Pocketwise keeps a minimal security log as described in
+              the Privacy Policy.
+            </CardDescription>
+          </CardHeader>
+          <DeleteAccountDialog />
+        </Card>
+      </div>
+    </>
+  );
+}

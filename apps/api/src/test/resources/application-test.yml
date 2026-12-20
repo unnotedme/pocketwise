@@ -1,0 +1,10 @@
+pocketwise:
+  jwt:
+    secret: dGVzdC1vbmx5LXBvY2tldHdpc2Utand0LXNlY3JldC0wMTIzNDU2Nzg5YWJjZGVm
+  cookie-secure: false
+  audit-ip-salt: test-salt
+  rate-limit:
+    auth-requests-per-minute: 1000
+logging:
+  level:
+    org.testcontainers: WARN
