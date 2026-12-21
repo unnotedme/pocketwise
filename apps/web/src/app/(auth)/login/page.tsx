@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
+import { SocialSignIn } from '@/components/auth/social-sign-in';
 import { useAuth } from '@/lib/auth-context';
 
 function safeNext(next: string | null): string {
@@ -22,6 +23,7 @@ function LoginContent() {
       {params.get('reset') === '1' && (
         <p role="status" className="mb-4 rounded-md bg-primary-light/60 p-3 text-sm">Your password was updated. Sign in with your new password.</p>
       )}
+      <SocialSignIn onSuccess={(user) => router.replace(user.onboardingCompleted ? safeNext(params.get('next')) : '/onboarding')} />
       <LoginForm
         onSubmit={login}
         onSuccess={(user) => router.replace(user.onboardingCompleted ? safeNext(params.get('next')) : '/onboarding')}

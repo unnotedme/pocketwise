@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CategoriesSection } from '@/components/settings/categories-section';
 import { NotificationsSection } from '@/components/settings/notifications-section';
 import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
@@ -43,9 +44,20 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Password</CardTitle>
-            <CardDescription>Changing your password signs you out on other devices.</CardDescription>
+            <CardDescription>
+              {user?.hasPassword === false
+                ? 'You sign in with Google or Apple, so there’s no Pocketwise password on this account.'
+                : 'Changing your password signs you out on other devices.'}
+            </CardDescription>
           </CardHeader>
-          <ChangePasswordForm />
+          {user?.hasPassword === false ? (
+            <p className="text-sm">
+              To add one, use <Link href="/forgot-password" className="text-primary underline underline-offset-4">Forgot password</Link> with{' '}
+              {user.email}; we’ll email you a link to set it.
+            </p>
+          ) : (
+            <ChangePasswordForm />
+          )}
         </Card>
         <Card className="border-danger/40">
           <CardHeader>
