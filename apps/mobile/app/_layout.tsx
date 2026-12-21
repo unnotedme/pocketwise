@@ -30,6 +30,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile & settings', headerTintColor: theme.colors.primary }} />
             <Stack.Screen name="accounts" options={{ headerShown: true, title: 'Accounts', headerTintColor: theme.colors.primary }} />
+            <Stack.Screen name="transaction/[id]" options={{ headerShown: true, title: 'Transaction', headerTintColor: theme.colors.primary }} />
             <Stack.Screen name="reports" options={{ headerShown: true, title: 'Reports', headerTintColor: theme.colors.primary }} />
             <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerTintColor: theme.colors.primary }} />
             <Stack.Screen name="notification-settings" options={{ headerShown: true, title: 'Reminder settings', headerTintColor: theme.colors.primary }} />

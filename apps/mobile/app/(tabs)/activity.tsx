@@ -1,12 +1,14 @@
 import { relativeDay, type Transaction } from '@pocketwise/types';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button } from '@/components/ui';
 import { money, useCategories, useLocale, useToday, useTransactionsPage } from '@/lib/finance';
 import { text, theme } from '@/theme';
 
 export default function ActivityScreen() {
+  const router = useRouter();
   const [page, setPage] = useState(0);
   const { data, isLoading, error, refetch, isRefetching } = useTransactionsPage(page);
   const { data: categories = [] } = useCategories();
@@ -18,7 +20,14 @@ export default function ActivityScreen() {
     const sign = t.direction === 'CREDIT' ? '+' : '';
     const label = t.direction === 'TRANSFER' ? 'Transfer' : (t.categoryId && names.get(t.categoryId)) || 'Uncategorized';
     return (
-      <View style={styles.row} accessible accessibilityLabel={`${t.description}, ${label}, ${relativeDay(t.transactionDate, today, locale)}, ${sign}${money(t.amount, t.currency)}${t.status === 'PENDING' ? ', pending' : ''}`}>
+      <Pressable
+        style={styles.row}
+        disabled={!t.editable}
+        onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: t.id } })}
+        accessibilityRole={t.editable ? 'button' : undefined}
+        accessibilityHint={t.editable ? 'Edit or delete' : undefined}
+        accessibilityLabel={`${t.description}, ${label}, ${relativeDay(t.transactionDate, today, locale)}, ${sign}${money(t.amount, t.currency)}${t.status === 'PENDING' ? ', pending' : ''}`}
+      >
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[text.body, { fontWeight: '500' }]} numberOfLines={1}>{t.description}</Text>
           <Text style={text.muted}>{label} · {relativeDay(t.transactionDate, today, locale)}</Text>
@@ -31,7 +40,7 @@ export default function ActivityScreen() {
         <Text style={[text.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }, t.direction === 'CREDIT' && { color: theme.colors.success }]}>
           {sign}{money(t.amount, t.currency)}
         </Text>
-      </View>
+      </Pressable>
     );
   };
 
