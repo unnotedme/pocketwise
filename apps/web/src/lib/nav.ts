@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BarChart3,
   CalendarDays,
   Home,
   Landmark,
@@ -30,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/accounts', label: 'Accounts', icon: Landmark, summary: 'Your accounts and their balances.' },
   { href: '/household', label: 'Household', icon: Users, summary: 'Invite a partner, share bills and budgets, and split costs fairly — private spending stays private.' },
   { href: '/budgets', label: 'Budgets', icon: Home, summary: 'Monthly and category budgets with clear, judgment-free progress, personal and shared.' },
+  { href: '/reports', label: 'Reports', icon: BarChart3, summary: 'Income and spending over time, by category, and personal vs shared.' },
   { href: '/savings', label: 'Savings Goals', icon: PiggyBank, summary: 'Set goals and see how monthly contributions add up. Planned contributions reduce available-to-spend.' },
   { href: '/settings', label: 'Settings', icon: Settings, summary: 'Profile, preferences, security and privacy.' },
 ];
