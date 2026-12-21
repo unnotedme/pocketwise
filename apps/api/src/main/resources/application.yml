@@ -66,6 +66,20 @@ pocketwise:
   email:
     provider: ${POCKETWISE_EMAIL_PROVIDER:smtp}
     from: ${POCKETWISE_EMAIL_FROM:Pocketwise <hello@pocketwise.local>}
+    # Used when provider is "resend".
+    resend-api-key: ${RESEND_API_KEY:}
+  notifications:
+    scheduler-enabled: ${POCKETWISE_NOTIFICATIONS_SCHEDULER:true}
+    check-every: PT3H
+    max-attempts: 5
+    fcm:
+      # The Firebase service account JSON itself (from a secret manager). Empty: mobile push is off.
+      service-account-json: ${FCM_SERVICE_ACCOUNT_JSON:}
+    web-push:
+      # VAPID key pair (base64url). Empty: browser notifications are off. See docs/development/NOTIFICATIONS.md.
+      public-key: ${WEB_PUSH_VAPID_PUBLIC_KEY:}
+      private-key: ${WEB_PUSH_VAPID_PRIVATE_KEY:}
+      subject: ${WEB_PUSH_VAPID_SUBJECT:}
   bank:
     # none (bank linking off) | mock (development only) | plaid
     provider: ${POCKETWISE_BANK_PROVIDER:none}

@@ -9,6 +9,13 @@ pocketwise:
     manual-sync-cooldown: PT0S
     token-keys:
       k1: dGVzdC1vbmx5LWJhbmstdG9rZW4ta2V5LTMyYnl0ZXM=
+  notifications:
+    scheduler-enabled: false
+    web-push:
+      # Test-only key pair, generated for this repo's tests. Never use it anywhere else.
+      public-key: BOZNyTgUMVNhMEjJgvUEHyNX2lbwvBY0rz7w4BWIRREjPI1pEIsahFsZfLtj2KcyxD_hDhjfbezYP4WnrhxyT0k
+      private-key: TWWhsuBU-d4T0R7Y_7v9AFqXAsqwZGqDfMZeBUrz2K8
+      subject: mailto:tests@pocketwise.local
   rate-limit:
     auth-requests-per-minute: 1000
 logging:
