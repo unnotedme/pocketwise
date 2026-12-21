@@ -14,7 +14,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
-import { useLocale } from '@/lib/format';
+import { useLocale, useLocalDateOf } from '@/lib/format';
 import { financeKeys, useInvalidateFinance } from '@/lib/queries';
 
 /** Every household change returns the new state: seed it, then refresh everything that may depend on it. */
@@ -70,6 +70,7 @@ export function CreateHousehold() {
 export function ReceivedInvitations({ invitations, inHousehold }: { invitations: ReceivedInvitation[]; inHousehold: boolean }) {
   const apply = useApplyHousehold();
   const locale = useLocale();
+  const localDate = useLocalDateOf();
   const [error, setError] = useState<string | null>(null);
   if (invitations.length === 0) return null;
   const act = async (fn: () => Promise<MyHousehold>) => {
@@ -97,7 +98,7 @@ export function ReceivedInvitations({ invitations, inHousehold }: { invitations:
             <div>
               <p className="font-medium">{i.householdName}</p>
               <p className="text-sm text-text-secondary">
-                From {i.invitedByName} · open until {formatDate(i.expiresAt.slice(0, 10), locale, { month: 'long', day: 'numeric' })}
+                From {i.invitedByName} · open until {formatDate(localDate(i.expiresAt), locale, { month: 'long', day: 'numeric' })}
               </p>
             </div>
             <div className="flex gap-2">
@@ -112,6 +113,7 @@ export function ReceivedInvitations({ invitations, inHousehold }: { invitations:
 }
 
 export function MembersCard({ household }: { household: Household }) {
+  const localDate = useLocalDateOf();
   const apply = useApplyHousehold();
   const locale = useLocale();
   const owner = household.myRole === 'OWNER';
@@ -182,7 +184,7 @@ export function MembersCard({ household }: { household: Household }) {
                   <li key={i.id} className="flex items-center justify-between gap-2 text-sm">
                     <span>
                       {i.email}
-                      <span className="text-text-secondary"> · until {formatDate(i.expiresAt.slice(0, 10), locale, { month: 'short', day: 'numeric' })}</span>
+                      <span className="text-text-secondary"> · until {formatDate(localDate(i.expiresAt), locale, { month: 'short', day: 'numeric' })}</span>
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => act(() => api.household.revokeInvitation(i.id))}>Cancel invite</Button>
                   </li>

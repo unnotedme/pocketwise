@@ -25,12 +25,15 @@ public class AccountService {
     private final AuditService audit;
     private final FinancialDataEraser financialData;
     private final com.pocketwise.household.service.HouseholdService households;
+    private final com.pocketwise.bank.service.BankConnectionService bankConnections;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserService userService, SessionService sessions,
             PasswordEncoder passwordEncoder, AuditService audit, FinancialDataEraser financialData,
-            com.pocketwise.household.service.HouseholdService households, Clock clock) {
+            com.pocketwise.household.service.HouseholdService households,
+            com.pocketwise.bank.service.BankConnectionService bankConnections, Clock clock) {
         this.households = households;
+        this.bankConnections = bankConnections;
         this.users = users;
         this.userService = userService;
         this.sessions = sessions;
@@ -62,6 +65,7 @@ public class AccountService {
         verifyPassword(user, password);
         sessions.revokeAll(userId);
         households.leaveOnAccountDeletion(userId);
+        bankConnections.revokeAllForAccountDeletion(userId);
         financialData.eraseAll(userId);
         user.anonymizeAndDelete(clock.instant());
         users.save(user);

@@ -59,6 +59,8 @@ export function TransactionForm({
   const { register, handleSubmit, control, setValue, setError, formState } = form;
   const { errors, isSubmitting } = formState;
   useDefaultAccount(form, 'accountId', !transaction);
+  /** From (or confirmed by) the bank: amount, date, direction and account follow the bank. */
+  const bank = transaction?.fromBank ?? false;
   useSyncSelectsWithOptions(form, ['categoryId', 'accountId', 'transferAccountId']);
   const direction = (useWatch({ control, name: 'direction' }) ?? 'DEBIT') as TransactionDirection;
 
@@ -99,7 +101,18 @@ export function TransactionForm({
         </Alert>
       )}
 
-      {!linked && (
+      {bank && (
+        <Alert>
+          {transaction?.status === 'PENDING'
+            ? 'Pending at your bank. The amount can still change when it posts. '
+            : transaction?.bankMatched
+              ? 'Confirmed by your bank. '
+              : 'From your bank. '}
+          The amount, date and account follow your bank; you can change the description, category, notes and sharing.
+        </Alert>
+      )}
+
+      {!linked && !bank && (
         <Segmented
           legend="Type"
           value={direction}
@@ -110,10 +123,10 @@ export function TransactionForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Amount" error={errors.amount?.message}>
-          <Input inputMode="decimal" autoComplete="off" placeholder="0.00" disabled={!!linked} {...register('amount')} />
+          <Input inputMode="decimal" autoComplete="off" placeholder="0.00" disabled={!!linked || bank} {...register('amount')} />
         </Field>
         <Field label="Date" error={errors.transactionDate?.message}>
-          <Input type="date" {...register('transactionDate')} />
+          <Input type="date" disabled={bank} {...register('transactionDate')} />
         </Field>
       </div>
 
@@ -142,6 +155,7 @@ export function TransactionForm({
             accounts={accounts}
             current={transaction?.accountId}
             emptyLabel={direction === 'TRANSFER' ? 'Choose an account' : 'No account'}
+            disabled={bank}
             {...register('accountId')}
           />
         </Field>

@@ -205,6 +205,14 @@ export default function TransactionsPage() {
                               )}
                               {account && t.direction !== 'TRANSFER' && <span>{account.name}</span>}
                               {t.link && <Badge>{t.link.type === 'BILL_PAYMENT' ? 'Bill payment' : 'Payday'}</Badge>}
+                              {t.status === 'PENDING' && (
+                                <Badge className="border border-dashed border-border bg-background text-text-secondary">Pending</Badge>
+                              )}
+                              {t.fromBank && t.editable && (
+                                <Badge className="border border-border bg-background text-text-secondary">
+                                  {t.bankMatched ? 'Confirmed by bank' : 'From bank'}
+                                </Badge>
+                              )}
                               {t.ownership === 'SHARED' && (
                                 <Badge className="border border-border bg-background text-text-secondary">
                                   {t.editable ? 'Shared' : `Shared by ${t.ownerName ?? 'a member'}`}

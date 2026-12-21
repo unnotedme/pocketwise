@@ -15,13 +15,15 @@ import java.util.UUID;
 /**
  * {@code editable} is false for another member's shared transaction: it is shown read-only and its
  * account, payment method and bill/income link (which point at the owner's private records) are left out.
- * {@code categoryName} lets other members label a category that is custom to the owner.
+ * {@code categoryName} lets other members label a category that is custom to the owner. {@code fromBank}: came
+ * from (or was matched with) a bank connection, so amount, date and account follow the bank; {@code bankMatched}:
+ * the user entered it and the bank later confirmed it.
  */
 public record TransactionResponse(UUID id, String description, String amount, String currency,
         TransactionDirection direction, LocalDate transactionDate, UUID accountId, UUID transferAccountId,
         UUID categoryId, PaymentMethod paymentMethod, TransactionStatus status, TransactionSource source, String notes,
         TransactionLink link, Instant createdAt, Ownership ownership, UUID ownerUserId, String ownerName,
-        String categoryName, boolean editable) {
+        String categoryName, boolean editable, boolean fromBank, boolean bankMatched) {
 
     public static TransactionResponse from(Transaction t, TransactionLink link) {
         return of(t, link, true, null, null);
@@ -33,6 +35,6 @@ public record TransactionResponse(UUID id, String description, String amount, St
                 t.getDirection(), t.getTransactionDate(), mine ? t.getAccountId() : null,
                 mine ? t.getTransferAccountId() : null, t.getCategoryId(), mine ? t.getPaymentMethod() : null,
                 t.getStatus(), t.getSource(), t.getNotes(), mine ? link : null, t.getCreatedAt(), t.getOwnership(),
-                t.getOwnerUserId(), ownerName, categoryName, mine);
+                t.getOwnerUserId(), ownerName, categoryName, mine, t.isFromBank(), t.getBankMatchedAt() != null);
     }
 }

@@ -3,3 +3,4 @@ export * from './budgeting';
 export * from './dates';
 export * from './money';
 export * from './household';
+export * from './bank';

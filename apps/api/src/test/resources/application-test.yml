@@ -3,6 +3,12 @@ pocketwise:
     secret: dGVzdC1vbmx5LXBvY2tldHdpc2Utand0LXNlY3JldC0wMTIzNDU2Nzg5YWJjZGVm
   cookie-secure: false
   audit-ip-salt: test-salt
+  bank:
+    provider: mock
+    scheduled-sync-enabled: false
+    manual-sync-cooldown: PT0S
+    token-keys:
+      k1: dGVzdC1vbmx5LWJhbmstdG9rZW4ta2V5LTMyYnl0ZXM=
   rate-limit:
     auth-requests-per-minute: 1000
 logging:

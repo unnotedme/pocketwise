@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { money, useDashboard, useLocale } from '@/lib/finance';
 import { greeting } from '@/lib/greeting';
 import { MIN_TOUCH, text, theme } from '@/theme';
+import { BankStatusCard } from '@/components/bank/bank-status';
 
 export default function HomeScreen() {
   const { user } = useAuth();
@@ -45,7 +46,7 @@ export default function HomeScreen() {
               {a.amount === null ? (
                 <>
                   <Text style={text.heading}>Add an account to see this</Text>
-                  <Text style={text.muted}>It starts from the balance of your everyday accounts. Accounts can be added on the web app for now.</Text>
+                  <Text style={text.muted}>It starts from the balance of your everyday accounts. Accounts can be added or connected on the web app for now.</Text>
                 </>
               ) : (
                 <>
@@ -69,12 +70,17 @@ export default function HomeScreen() {
                       <Row label={`Unpaid bills due through ${formatDate(a.billsThrough, locale, { month: 'short', day: 'numeric' })} (${a.billCount})`} value={`−${money(a.billsDue, c)}`} />
                       <Row label="Planned savings for your goals" value={`−${money(a.plannedSavings, c)}`} />
                       <Row label="Available to spend" value={money(a.amount, c)} bold />
-                      <Text style={text.muted}>Expected income isn’t added until you confirm it arrived.</Text>
+                      <Text style={text.muted}>
+                        Expected income isn’t added until you confirm it arrived. Balances from connected banks are as
+                        of their last sync.
+                      </Text>
                     </View>
                   )}
                 </>
               )}
             </Card>
+
+            <BankStatusCard />
 
             <View style={styles.pair}>
               <Card style={{ flex: 1 }}>

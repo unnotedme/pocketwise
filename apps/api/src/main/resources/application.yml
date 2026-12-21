@@ -66,6 +66,25 @@ pocketwise:
   email:
     provider: ${POCKETWISE_EMAIL_PROVIDER:smtp}
     from: ${POCKETWISE_EMAIL_FROM:Pocketwise <hello@pocketwise.local>}
+  bank:
+    # none (bank linking off) | mock (development only) | plaid
+    provider: ${POCKETWISE_BANK_PROVIDER:none}
+    # local: AES-256-GCM with keys from the environment. kms: not implemented yet (required for Plaid production).
+    cipher: ${POCKETWISE_BANK_CIPHER:local}
+    active-key-id: ${POCKETWISE_BANK_TOKEN_KEY_ID:k1}
+    token-keys:
+      k1: ${POCKETWISE_BANK_TOKEN_KEY:}
+    scheduled-sync-enabled: ${POCKETWISE_BANK_SCHEDULED_SYNC:true}
+    scheduled-sync-interval: PT6H
+    manual-sync-cooldown: PT1M
+    max-connections-per-user: 10
+    plaid:
+      client-id: ${PLAID_CLIENT_ID:}
+      secret: ${PLAID_SECRET:}
+      environment: ${PLAID_ENV:sandbox}
+      webhook-url: ${PLAID_WEBHOOK_URL:}
+      redirect-uri: ${PLAID_REDIRECT_URI:}
+      country-codes: CA
   rate-limit:
     auth-requests-per-minute: 20
     login-failures-per-window: 5

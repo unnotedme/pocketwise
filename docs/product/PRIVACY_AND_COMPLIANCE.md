@@ -17,11 +17,11 @@
 | --- | --- |
 | Accountability | Audit log of security-relevant events (`audit_logs`); a privacy officer is needed before beta. |
 | Identifying purposes | Consent records (`user_consents`) with version for Terms and Privacy Policy; purposes listed in the Privacy Policy (draft). |
-| Consent | Explicit acceptance at sign-up; separate, revocable consents for marketing email and bank-data access (phase 4). |
+| Consent | Explicit acceptance at sign-up; separate, revocable consents for marketing email and bank-data access. Bank access: explicit consent on every new connection (recorded as `BANK_DATA_ACCESS`, version `2026-12`), recorded as withdrawn when the last connection is disconnected. |
 | Limiting collection | Email, display name and preferences; in phase 2, manually entered accounts, transactions, income and bills. Account numbers are never collected (only an optional last-4 "mask", enforced by a DB CHECK). No SIN, DOB or address. Bank connections are optional. |
 | Limiting use, disclosure, retention | Account deletion anonymizes PII and hard-deletes all of the user's financial records in the same transaction (no grace period). Audit IPs are salted hashes. Soft-deleted transactions/bills of active accounts are retained until account deletion; a purge policy for those is still to be decided. |
 | Accuracy | Users can edit their profile at any time. |
-| Safeguards | BCrypt passwords; hashed single-use tokens; rotating refresh tokens with reuse detection; HttpOnly cookies; TLS; encryption at rest (managed DB); KMS-encrypted provider tokens (phase 4); rate limiting; no secrets or PII in logs. |
+| Safeguards | BCrypt passwords; hashed single-use tokens; rotating refresh tokens with reuse detection; HttpOnly cookies; TLS; encryption at rest (managed DB); provider access tokens encrypted with AES-256-GCM per connection and never sent to clients (a managed KMS key is required before Plaid production, which is refused at startup until then); rate limiting; no secrets or PII in logs. |
 | Openness | Public Privacy Policy (draft placeholder today). |
 | Individual access | Data export endpoint planned (phase 7). |
 | Challenging compliance | Contact channel + privacy officer before beta. |
@@ -30,6 +30,12 @@
 - Joining a household never exposes `PRIVATE` records. Server-side checks + repository filters, covered by
   automated tests (phase 3).
 - Combined income is shown only when each member explicitly shares it.
+
+## Bank-connection privacy (phase 4)
+- Read-only access; bank credentials go only to the aggregator's window and are never seen or stored by Pocketwise.
+- Imported accounts and transactions are private by default; disconnecting revokes access at the provider, deletes
+  the token, and lets the user keep or delete what was imported. Account deletion revokes connections first.
+- Provider tokens, account numbers and transaction details are not logged; webhook records keep only a body hash.
 
 ## Data residency
 Host in Canadian regions. Sub-processors (email, error monitoring, bank aggregator) must be listed, with
@@ -40,4 +46,5 @@ cross-border transfers disclosed.
 - [ ] Privacy impact assessment (required for Quebec users)
 - [ ] Breach response runbook and notification process (OPC + affected individuals)
 - [ ] Data export (access requests)
-- [ ] Sub-processor list and data processing agreements
+- [ ] Sub-processor list and data processing agreements (including the bank aggregator)
+- [ ] Review the bank-data consent wording and the aggregator's terms with counsel; check the open-banking framework status

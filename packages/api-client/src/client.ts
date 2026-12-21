@@ -40,6 +40,11 @@ import type {
   MyHousehold,
   RecordScope,
   SavingsGoal,
+  BankConnection,
+  BankStatus,
+  BankSyncResult,
+  ConnectBankRequest,
+  LinkTokenResponse,
 } from '@pocketwise/types';
 import { ApiError } from './errors';
 
@@ -288,6 +293,22 @@ export function createApiClient(options: ApiClientOptions) {
       contribute: (id: string, body: ContributionToGoalRequest) =>
         raw<SavingsGoal>('POST', `/savings-goals/${id}/contributions`, { body }),
       removeContribution: (id: string) => raw<SavingsGoal>('DELETE', `/savings-contributions/${id}`),
+    },
+    bank: {
+      status: () => raw<BankStatus>('GET', '/bank/status'),
+      /** connectionId: repair an existing connection (the provider's update mode). */
+      linkToken: (connectionId?: string) =>
+        raw<LinkTokenResponse>('POST', '/bank/link-token', { body: connectionId ? { connectionId } : {} }),
+      connect: (body: ConnectBankRequest) => raw<BankConnection>('POST', '/bank/connections', { body }),
+      connections: () => raw<BankConnection[]>('GET', '/bank/connections'),
+      sync: (id: string) => raw<BankSyncResult>('POST', `/bank/connections/${id}/sync`),
+      /** Call after the user finished the provider's sign-in again. */
+      reconnected: (id: string) => raw<BankConnection>('POST', `/bank/connections/${id}/reconnect`),
+      disconnect: (id: string, deleteImported = false) =>
+        raw<void>('DELETE', `/bank/connections/${id}${query({ deleteImported: deleteImported || undefined })}`),
+      /** Development mock bank only (404 with a real provider). */
+      mock: (id: string, action: 'new-activity' | 'require-login') =>
+        raw<BankSyncResult>('POST', `/bank/connections/${id}/mock/${action}`),
     },
     dashboard: () => raw<Dashboard>('GET', '/dashboard'),
     calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),

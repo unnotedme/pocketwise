@@ -69,6 +69,10 @@ export interface Account {
   balanceStatedAt: Instant;
   includeInAvailable: boolean;
   archived: boolean;
+  /** Set when linked to a bank: the balance is the bank's as of the last sync (balanceStatedAt). */
+  connectionId: UUID | null;
+  /** What the bank says can be spent; null when it doesn't say or the account isn't linked. */
+  availableBalance: string | null;
 }
 
 export interface CreateAccountRequest {
@@ -147,6 +151,10 @@ export interface Transaction {
   categoryName: string | null;
   /** False for another member's shared transaction (read-only; account details withheld). */
   editable: boolean;
+  /** From (or confirmed by) a bank connection: amount, date, direction and account follow the bank. */
+  fromBank: boolean;
+  /** Entered by the user, then confirmed by the bank. */
+  bankMatched: boolean;
 }
 
 export interface TransactionRequest {

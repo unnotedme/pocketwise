@@ -60,7 +60,7 @@ describe('AvailableToSpendCard', () => {
   } as unknown as Dashboard;
 
   it('shows the arithmetic behind the estimate', () => {
-    render(<AvailableToSpendCard data={base} />);
+    wrap(<AvailableToSpendCard data={base} />);
     expect(screen.getAllByText('$700.00')).toHaveLength(2);
     expect(screen.getByText('How is this calculated?')).toBeInTheDocument();
     expect(screen.getByText('$1,000.00')).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('AvailableToSpendCard', () => {
   });
 
   it('asks for an account instead of showing a made-up number', () => {
-    render(<AvailableToSpendCard data={{ ...base, availableToSpend: { ...base.availableToSpend, amount: null } }} />);
+    wrap(<AvailableToSpendCard data={{ ...base, availableToSpend: { ...base.availableToSpend, amount: null } }} />);
     expect(screen.getByText('Add an account to see this')).toBeInTheDocument();
     expect(screen.queryByText('How is this calculated?')).not.toBeInTheDocument();
   });

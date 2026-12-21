@@ -1,8 +1,9 @@
 'use client';
 
 import { ACCOUNT_TYPE_LABELS, formatDate, type Account } from '@pocketwise/types';
-import { Archive, ArchiveRestore, Landmark, Pencil, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Landmark, Link2, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { BankConnections, ConnectBankButton } from '@/components/bank/bank-connections';
 import { AccountForm } from '@/components/finance/account-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
-import { balanceLabel } from '@/lib/format';
+import { balanceLabel, useLocale, useLocalDateOf } from '@/lib/format';
 import { useAccounts, useInvalidateFinance } from '@/lib/queries';
 
 export default function AccountsPage() {
@@ -27,15 +28,19 @@ export default function AccountsPage() {
     <>
       <PageHeader
         title="Accounts"
-        description="Balances you track by hand. Bank connections arrive in a later release, and they’ll always be optional."
+        description="Balances you track by hand, and any you’ve chosen to connect to a bank. Connecting is always optional."
         actions={
-          <Button onClick={() => setEditing('new')}>
-            <Plus className="h-4 w-4" aria-hidden /> Add account
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ConnectBankButton />
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="h-4 w-4" aria-hidden /> Add account
+            </Button>
+          </div>
         }
       />
       {error && <Alert tone="error">We couldn’t load your accounts. Please try again.</Alert>}
       {isLoading && <Spinner label="Loading accounts" />}
+      <BankConnections />
       {accounts && accounts.length === 0 && (
         <EmptyState
           icon={Landmark}
@@ -80,6 +85,8 @@ export default function AccountsPage() {
 }
 
 function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account; onEdit: () => void; onToggleArchive: () => void }) {
+  const localDate = useLocalDateOf();
+  const locale = useLocale();
   return (
     <li>
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -88,10 +95,17 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
             <h3 className="font-semibold">{a.name}</h3>
             <Badge className="border border-border bg-background text-text-secondary">{ACCOUNT_TYPE_LABELS[a.type]}</Badge>
             {a.includeInAvailable && !a.archived && <Badge>In available to spend</Badge>}
+            {a.connectionId && (
+              <Badge className="border border-border bg-background text-text-secondary">
+                <Link2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />
+                Linked to bank
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-sm text-text-secondary">
             {[a.institutionName, a.mask ? `••${a.mask}` : null].filter(Boolean).join(' · ') || a.currency}
-            {' · '}balance stated {formatDate(a.balanceStatedAt.slice(0, 10))}
+            {' · '}
+            {a.connectionId ? 'as of last sync' : 'balance stated'} {formatDate(localDate(a.balanceStatedAt), locale)}
           </p>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">

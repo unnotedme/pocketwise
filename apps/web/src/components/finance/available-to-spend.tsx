@@ -4,11 +4,22 @@ import { formatDate, type Dashboard } from '@pocketwise/types';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
+import { useAuth } from '@/lib/auth-context';
 import { money, useLocale } from '@/lib/format';
+import { useAccounts } from '@/lib/queries';
 
 /** The headline estimate, always paired with its arithmetic ("How is this calculated?"). */
 export function AvailableToSpendCard({ data }: { data: Dashboard }) {
   const locale = useLocale();
+  const { user } = useAuth();
+  const { data: accounts } = useAccounts();
+  const linked = (accounts ?? []).filter((x) => x.connectionId && x.includeInAvailable && !x.archived);
+  const oldest = linked.map((x) => x.balanceStatedAt).sort()[0];
+  const linkedSync = oldest
+    ? new Date(oldest).toLocaleString(locale, {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: user?.timezone ?? 'America/Halifax',
+      })
+    : null;
   const a = data.availableToSpend;
   const c = data.currency;
   const through = formatDate(a.billsThrough, locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -57,6 +68,7 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
           <p className="pb-2 text-text-secondary">
             Expected income isn’t added until you confirm it arrived. Bills due on payday are assumed to come out of
             that pay. Only {c} amounts are included.
+            {linkedSync && ` Balances from connected banks are as of their last sync (${linkedSync}).`}
           </p>
         </details>
       )}

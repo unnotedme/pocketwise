@@ -25,6 +25,8 @@ export const financeKeys = {
   budgets: (month?: string) => ['finance', 'budgets', month ?? 'current'] as const,
   goals: ['finance', 'goals'] as const,
   calendar: (from: LocalDate, to: LocalDate) => ['finance', 'calendar', from, to] as const,
+  bankStatus: ['finance', 'bank', 'status'] as const,
+  bankConnections: ['finance', 'bank', 'connections'] as const,
 };
 
 export function useInvalidateFinance() {
@@ -36,6 +38,12 @@ export const useCategories = () =>
   useQuery({ queryKey: financeKeys.categories, queryFn: api.categories.list, staleTime: 5 * 60_000 });
 
 export const useAccounts = () => useQuery({ queryKey: financeKeys.accounts, queryFn: api.accounts.list });
+
+export const useBankStatus = () =>
+  useQuery({ queryKey: financeKeys.bankStatus, queryFn: api.bank.status, staleTime: 60_000 });
+
+export const useBankConnections = (enabled = true) =>
+  useQuery({ queryKey: financeKeys.bankConnections, queryFn: api.bank.connections, enabled });
 
 export const useDashboard = () => useQuery({ queryKey: financeKeys.dashboard, queryFn: api.dashboard });
 

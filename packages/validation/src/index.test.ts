@@ -126,3 +126,14 @@ describe('budgeting schemas', () => {
     expect(accountSchema.safeParse({ ...base, mask: '4111111111111111' }).success).toBe(false);
   });
 });
+
+describe('bank connection schemas', () => {
+  it('requires explicit consent', async () => {
+    const { bankConsentSchema } = await import('./index');
+    expect(bankConsentSchema.safeParse({ consent: true }).success).toBe(true);
+    const no = bankConsentSchema.safeParse({ consent: false });
+    expect(no.success).toBe(false);
+    if (!no.success) expect(no.error.issues[0]?.message).toMatch(/agree to share/);
+    expect(bankConsentSchema.safeParse({}).success).toBe(false);
+  });
+});

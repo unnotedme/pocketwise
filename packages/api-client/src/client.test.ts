@@ -128,6 +128,28 @@ describe('api client', () => {
   });
 });
 
+describe('bank client', () => {
+  it('calls the bank endpoints and only adds deleteImported when asked', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => json(200, {}));
+    const api = createApiClient({ baseUrl: '', clientType: 'web', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.bank.linkToken();
+    await api.bank.linkToken('c1');
+    await api.bank.connect({ publicToken: 'mock-public-1', consent: true });
+    await api.bank.disconnect('c1');
+    await api.bank.disconnect('c1', true);
+    await api.bank.mock('c1', 'new-activity');
+    const calls = fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.body ?? null]);
+    expect(calls).toEqual([
+      ['POST', '/api/v1/bank/link-token', '{}'],
+      ['POST', '/api/v1/bank/link-token', '{"connectionId":"c1"}'],
+      ['POST', '/api/v1/bank/connections', '{"publicToken":"mock-public-1","consent":true}'],
+      ['DELETE', '/api/v1/bank/connections/c1', null],
+      ['DELETE', '/api/v1/bank/connections/c1?deleteImported=true', null],
+      ['POST', '/api/v1/bank/connections/c1/mock/new-activity', null],
+    ]);
+  });
+});
+
 describe('query()', () => {
   it('drops empty values and encodes the rest', async () => {
     const { query } = await import('./client');
