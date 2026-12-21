@@ -9,6 +9,7 @@ import com.pocketwise.user.dto.ChangePasswordRequest;
 import com.pocketwise.user.dto.ConsentRequest;
 import com.pocketwise.user.dto.ConsentResponse;
 import com.pocketwise.user.dto.DeleteAccountRequest;
+import com.pocketwise.user.export.DataExportService;
 import com.pocketwise.user.dto.UpdateProfileRequest;
 import com.pocketwise.user.dto.UserResponse;
 import com.pocketwise.user.service.UserService;
@@ -36,8 +37,11 @@ public class UserController {
     private final UserService userService;
     private final AccountService accountService;
     private final SessionResponses sessionResponses;
+    private final DataExportService dataExport;
 
-    public UserController(UserService userService, AccountService accountService, SessionResponses sessionResponses) {
+    public UserController(UserService userService, AccountService accountService, SessionResponses sessionResponses,
+            DataExportService dataExport) {
+        this.dataExport = dataExport;
         this.userService = userService;
         this.accountService = accountService;
         this.sessionResponses = sessionResponses;
@@ -74,6 +78,15 @@ public class UserController {
     public ResponseEntity<Void> delete(@Valid @RequestBody DeleteAccountRequest body, HttpServletRequest request) {
         accountService.deleteAccount(CurrentUser.id(), body.password(), body.confirmation(), ClientInfo.ip(request));
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(value = "/export", produces = "application/json")
+    @Operation(summary = "Download everything Pocketwise holds about you, as JSON")
+    public ResponseEntity<String> export(HttpServletRequest request) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"pocketwise-export.json\"")
+                .header("Cache-Control", "no-store")
+                .body(dataExport.export(CurrentUser.id(), ClientInfo.ip(request)));
     }
 
     @GetMapping("/consents")

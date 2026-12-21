@@ -92,6 +92,8 @@ export function query(params: object): string {
 }
 
 interface RequestOptions {
+  /** Return the body as text instead of parsing JSON (exports keep their exact formatting). */
+  asText?: boolean;
   body?: unknown;
   auth?: boolean;
   /** Internal: prevents infinite refresh loops. */
@@ -143,6 +145,7 @@ export function createApiClient(options: ApiClientOptions) {
     }
     if (response.status === 204 || response.status === 202) return undefined as T;
     const text = await response.text();
+    if (opts.asText) return text as T;
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
@@ -223,6 +226,8 @@ export function createApiClient(options: ApiClientOptions) {
         await raw<void>('DELETE', '/users/me', { body: password === null ? { confirmation: 'DELETE' } : { password } });
         await clearSession();
       },
+      /** Everything Pocketwise holds about you, as a JSON document (text, unparsed). */
+      exportData: () => raw<string>('GET', '/users/me/export', { asText: true }),
       consents: () => raw<ConsentState[]>('GET', '/users/me/consents'),
       recordConsent: (type: ConsentType, granted: boolean, version: string) =>
         raw<ConsentState[]>('POST', '/users/me/consents', { body: { type, granted, version } }),
