@@ -36,7 +36,7 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
             <p className="mt-1 text-lg font-semibold">Add an account to see this</p>
             <p className="mt-1 text-sm text-text-secondary">
               It starts from the balance of your everyday accounts.{' '}
-              <Link href="/accounts" className="text-primary underline-offset-4 hover:underline">Add an account</Link>
+              <Link href="/accounts" className="text-primary underline underline-offset-4 hover:decoration-2">Add an account</Link>
             </p>
           </>
         ) : (

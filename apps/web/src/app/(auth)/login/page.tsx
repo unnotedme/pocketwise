@@ -27,7 +27,7 @@ function LoginContent() {
         onSuccess={(user) => router.replace(user.onboardingCompleted ? safeNext(params.get('next')) : '/onboarding')}
       />
       <p className="mt-6 text-center text-sm text-text-secondary">
-        New to Pocketwise? <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">Create an account</Link>
+        New to Pocketwise? <Link href="/register" className="font-medium text-primary underline underline-offset-4 hover:decoration-2">Create an account</Link>
       </p>
     </>
   );

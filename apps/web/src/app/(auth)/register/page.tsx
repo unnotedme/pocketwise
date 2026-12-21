@@ -14,7 +14,7 @@ export default function RegisterPage() {
       <p className="mb-6 mt-1 text-text-secondary">It takes about a minute. No bank connection needed.</p>
       <RegisterForm onSubmit={register} onSuccess={() => router.replace('/onboarding')} />
       <p className="mt-6 text-center text-sm text-text-secondary">
-        Already have an account? <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link>
+        Already have an account? <Link href="/login" className="font-medium text-primary underline underline-offset-4 hover:decoration-2">Sign in</Link>
       </p>
     </>
   );

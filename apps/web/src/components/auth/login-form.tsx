@@ -43,7 +43,7 @@ export function LoginForm({ onSubmit, onSuccess }: {
         <Input type="password" autoComplete="current-password" {...register('password')} />
       </Field>
       <div className="-mt-1 text-right text-sm">
-        <Link href="/forgot-password" className="text-primary underline-offset-4 hover:underline">
+        <Link href="/forgot-password" className="text-primary underline underline-offset-4 hover:decoration-2">
           Forgot your password?
         </Link>
       </div>

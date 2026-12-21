@@ -74,7 +74,7 @@ export default function DashboardPage() {
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{money(data.balances.total, data.currency)}</p>
                 <p className="mt-1 text-sm text-text-secondary">
                   {data.balances.accountCount === 0 ? 'No accounts yet' : `Across ${data.balances.accountCount} account${data.balances.accountCount === 1 ? '' : 's'} · `}
-                  <Link href="/accounts" className="text-primary underline-offset-4 hover:underline">{data.balances.accountCount === 0 ? 'Add one' : 'View'}</Link>
+                  <Link href="/accounts" className="text-primary underline underline-offset-4 hover:decoration-2">{data.balances.accountCount === 0 ? 'Add one' : 'View'}</Link>
                 </p>
               </Card>
               <Card className="p-5">
@@ -88,7 +88,7 @@ export default function DashboardPage() {
                   </>
                 ) : (
                   <p className="mt-1 text-sm text-text-secondary">
-                    No payday scheduled. <Link href="/income" className="text-primary underline-offset-4 hover:underline">Add income</Link>
+                    No payday scheduled. <Link href="/income" className="text-primary underline underline-offset-4 hover:decoration-2">Add income</Link>
                   </p>
                 )}
               </Card>

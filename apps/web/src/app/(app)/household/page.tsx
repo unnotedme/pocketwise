@@ -112,7 +112,7 @@ function Overview({ s }: { s: HouseholdSummary }) {
           </CardHeader>
           {s.upcomingBills.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              No shared bills coming up. Tick “Share this bill” on any bill to add it here. <Link href="/bills" className="text-primary underline-offset-4 hover:underline">Go to bills</Link>
+              No shared bills coming up. Tick “Share this bill” on any bill to add it here. <Link href="/bills" className="text-primary underline underline-offset-4 hover:decoration-2">Go to bills</Link>
             </p>
           ) : (
             <ul className="-mx-6 divide-y divide-border">
@@ -140,7 +140,7 @@ function Overview({ s }: { s: HouseholdSummary }) {
           </CardHeader>
           {s.budgets.length === 0 && s.goals.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              None yet. Add one from <Link href="/budgets" className="text-primary underline-offset-4 hover:underline">Budgets</Link> or <Link href="/savings" className="text-primary underline-offset-4 hover:underline">Savings goals</Link> and choose the household.
+              None yet. Add one from <Link href="/budgets" className="text-primary underline underline-offset-4 hover:decoration-2">Budgets</Link> or <Link href="/savings" className="text-primary underline underline-offset-4 hover:decoration-2">Savings goals</Link> and choose the household.
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
@@ -166,7 +166,7 @@ function Overview({ s }: { s: HouseholdSummary }) {
         <Card>
           <CardHeader>
             <CardTitle>Recent shared spending</CardTitle>
-            <CardDescription><Link href="/transactions" className="text-primary underline-offset-4 hover:underline">See all shared transactions</Link></CardDescription>
+            <CardDescription><Link href="/transactions" className="text-primary underline underline-offset-4 hover:decoration-2">See all shared transactions</Link></CardDescription>
           </CardHeader>
           <ul className="-mx-6 divide-y divide-border">
             {s.recentShared.map((t) => (
