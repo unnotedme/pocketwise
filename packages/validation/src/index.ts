@@ -295,6 +295,18 @@ export const goalContributionSchema = z.object({
 });
 export type GoalContributionInput = z.input<typeof goalContributionSchema>;
 
+// ---- Bank connections (Phase 4) ------------------------------------------------------------------
+
+/** The consent step before connecting a bank. Consent must be given explicitly every time. */
+export const bankConsentSchema = z.object({
+  consent: z.literal(true, { error: 'Please agree to share your account data to connect a bank' }),
+});
+export type BankConsentInput = z.input<typeof bankConsentSchema>;
+
+/** Disconnecting: whether to also remove transactions that came from the bank. */
+export const bankDisconnectSchema = z.object({ deleteImported: z.boolean() });
+export type BankDisconnectInput = z.input<typeof bankDisconnectSchema>;
+
 /** Flattens a ZodError into { field: firstMessage }. Handy for React Native forms and tests. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
