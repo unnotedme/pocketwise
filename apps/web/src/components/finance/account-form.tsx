@@ -34,6 +34,8 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone: (a
   const { user } = useAuth();
   const invalidate = useInvalidateFinance();
   const [formError, setFormError] = useState<string | null>(null);
+  /** Linked to a bank: the balance and type come from the bank. */
+  const linked = !!account?.connectionId;
   const initialBalance = account
     ? account.liability
       ? account.currentBalance.replace(/^-/, '')
@@ -73,7 +75,7 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone: (a
               mask: v.mask ?? '',
               includeInAvailable: v.includeInAvailable,
             });
-            if (toCents(v.currentBalance) !== toCents(initialBalance || '0')) {
+            if (!linked && toCents(v.currentBalance) !== toCents(initialBalance || '0')) {
               saved = await api.accounts.setBalance(account.id, signed);
             }
           } else {
@@ -101,6 +103,7 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone: (a
         </Field>
         <Field label="Type" error={errors.type?.message}>
           <Select
+            disabled={linked}
             {...register('type', {
               onChange: (e) => {
                 if (!account) setValue('includeInAvailable', EVERYDAY.includes(e.target.value as AccountType));
@@ -119,9 +122,15 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone: (a
         <Field
           label={isLiability(type) ? 'Amount owed right now' : 'Current balance'}
           error={errors.currentBalance?.message}
-          hint={account ? 'Changing this restates the balance as of now.' : 'Check your banking app for today’s balance.'}
+          hint={
+            linked
+              ? 'Comes from your bank and updates each time it syncs.'
+              : account
+                ? 'Changing this restates the balance as of now.'
+                : 'Check your banking app for today’s balance.'
+          }
         >
-          <Input inputMode="decimal" autoComplete="off" placeholder="0.00" {...register('currentBalance')} />
+          <Input inputMode="decimal" autoComplete="off" placeholder="0.00" disabled={linked} {...register('currentBalance')} />
         </Field>
         <Field label="Currency" error={errors.currency?.message} hint={account ? 'Can’t be changed after creating.' : undefined}>
           <Select disabled={!!account} {...register('currency')}>

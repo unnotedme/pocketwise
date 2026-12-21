@@ -6,6 +6,7 @@ import { ArrowLeft, Home, User as UserIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { money } from '@/lib/format';
+import { ConnectBankButton } from '@/components/bank/bank-connections';
 import { AccountForm } from '@/components/finance/account-form';
 import { BillForm } from '@/components/finance/bill-form';
 import { IncomeForm } from '@/components/finance/income-form';
@@ -171,13 +172,21 @@ function OnboardingWizard({ user }: { user: User }) {
           <section className="flex flex-col gap-4">
             <h1 className="text-2xl">Add your everyday account</h1>
             <p className="text-text-secondary">
-              Enter today&apos;s balance from your banking app. Pocketwise doesn&apos;t connect to your bank yet; when it
-              does, it&apos;ll be optional.
+              Enter today&apos;s balance from your banking app. If you&apos;d rather, you can connect a bank instead.
+              That&apos;s optional, and you can do it any time from Accounts.
             </p>
             {added.account ? (
               <Alert tone="success">Added {added.account}. You can add more accounts later.</Alert>
             ) : (
-              <AccountForm onDone={(a) => { setAdded((x) => ({ ...x, account: a.name })); next(); }} />
+              <>
+                <ConnectBankButton
+                  variant="secondary"
+                  onConnected={(c) => {
+                    setAdded((x) => ({ ...x, account: c.accounts.map((a) => a.name).join(' and ') || c.institutionName }));
+                  }}
+                />
+                <AccountForm onDone={(a) => { setAdded((x) => ({ ...x, account: a.name })); next(); }} />
+              </>
             )}
             <SkipNav onBack={back} onSkip={next} done={Boolean(added.account)} />
           </section>

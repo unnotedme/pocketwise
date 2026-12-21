@@ -1,8 +1,9 @@
 'use client';
 
 import { ACCOUNT_TYPE_LABELS, formatDate, type Account } from '@pocketwise/types';
-import { Archive, ArchiveRestore, Landmark, Pencil, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Landmark, Link2, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { BankConnections, ConnectBankButton } from '@/components/bank/bank-connections';
 import { AccountForm } from '@/components/finance/account-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -27,15 +28,19 @@ export default function AccountsPage() {
     <>
       <PageHeader
         title="Accounts"
-        description="Balances you track by hand. Bank connections arrive in a later release, and they’ll always be optional."
+        description="Balances you track by hand, and any you’ve chosen to connect to a bank. Connecting is always optional."
         actions={
-          <Button onClick={() => setEditing('new')}>
-            <Plus className="h-4 w-4" aria-hidden /> Add account
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ConnectBankButton />
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="h-4 w-4" aria-hidden /> Add account
+            </Button>
+          </div>
         }
       />
       {error && <Alert tone="error">We couldn’t load your accounts. Please try again.</Alert>}
       {isLoading && <Spinner label="Loading accounts" />}
+      <BankConnections />
       {accounts && accounts.length === 0 && (
         <EmptyState
           icon={Landmark}
@@ -88,10 +93,17 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
             <h3 className="font-semibold">{a.name}</h3>
             <Badge className="border border-border bg-background text-text-secondary">{ACCOUNT_TYPE_LABELS[a.type]}</Badge>
             {a.includeInAvailable && !a.archived && <Badge>In available to spend</Badge>}
+            {a.connectionId && (
+              <Badge className="border border-border bg-background text-text-secondary">
+                <Link2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />
+                Linked to bank
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-sm text-text-secondary">
             {[a.institutionName, a.mask ? `••${a.mask}` : null].filter(Boolean).join(' · ') || a.currency}
-            {' · '}balance stated {formatDate(a.balanceStatedAt.slice(0, 10))}
+            {' · '}
+            {a.connectionId ? 'as of last sync' : 'balance stated'} {formatDate(a.balanceStatedAt.slice(0, 10))}
           </p>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">
