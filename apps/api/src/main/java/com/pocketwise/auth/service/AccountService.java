@@ -60,9 +60,13 @@ public class AccountService {
      * personal data, all in one transaction. The audit trail keeps only the actor reference.
      */
     @Transactional
-    public void deleteAccount(UUID userId, String password, String ip) {
+    public void deleteAccount(UUID userId, String password, String confirmation, String ip) {
         User user = userService.requireActive(userId);
-        verifyPassword(user, password);
+        if (user.getPasswordHash() != null) {
+            verifyPassword(user, password == null ? "" : password);
+        } else if (!"DELETE".equals(confirmation)) {
+            throw ApiException.validation("Type DELETE to confirm");
+        }
         sessions.revokeAll(userId);
         households.leaveOnAccountDeletion(userId);
         bankConnections.revokeAllForAccountDeletion(userId);

@@ -1,5 +1,8 @@
 import type {
+  SocialProvider,
+  SocialSignInRequest,
   Account,
+  AuthProviders,
   AuthResponse,
   Bill,
   BillOccurrence,
@@ -89,6 +92,8 @@ export function query(params: object): string {
 }
 
 interface RequestOptions {
+  /** Return the body as text instead of parsing JSON (exports keep their exact formatting). */
+  asText?: boolean;
   body?: unknown;
   auth?: boolean;
   /** Internal: prevents infinite refresh loops. */
@@ -140,6 +145,7 @@ export function createApiClient(options: ApiClientOptions) {
     }
     if (response.status === 204 || response.status === 202) return undefined as T;
     const text = await response.text();
+    if (opts.asText) return text as T;
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
@@ -185,6 +191,11 @@ export function createApiClient(options: ApiClientOptions) {
         storeSession(await raw<AuthResponse>('POST', '/auth/register', { body, auth: false })),
       login: async (body: LoginRequest) =>
         storeSession(await raw<AuthResponse>('POST', '/auth/login', { body, auth: false })),
+      /** Which of Google / Apple sign-in are configured on this server. */
+      providers: () => raw<AuthProviders>('GET', '/auth/providers', { auth: false }),
+      /** Sign in (or create an account) with a provider's ID token. */
+      social: async (provider: SocialProvider, body: SocialSignInRequest) =>
+        storeSession(await raw<AuthResponse>('POST', `/auth/social/${provider}`, { body, auth: false })),
       /** Restores a session on app start. Resolves to the user, or null when signed out. */
       restore: async (): Promise<User | null> => {
         const ok = await refreshSession();
@@ -210,10 +221,13 @@ export function createApiClient(options: ApiClientOptions) {
       completeOnboarding: () => raw<User>('POST', '/users/me/onboarding/complete'),
       changePassword: async (body: ChangePasswordRequest) =>
         storeSession(await raw<AuthResponse>('PUT', '/users/me/password', { body })),
-      deleteAccount: async (password: string) => {
-        await raw<void>('DELETE', '/users/me', { body: { password } });
+      /** Pass the password, or null for accounts that sign in only with Google or Apple (sends DELETE instead). */
+      deleteAccount: async (password: string | null) => {
+        await raw<void>('DELETE', '/users/me', { body: password === null ? { confirmation: 'DELETE' } : { password } });
         await clearSession();
       },
+      /** Everything Pocketwise holds about you, as a JSON document (text, unparsed). */
+      exportData: () => raw<string>('GET', '/users/me/export', { asText: true }),
       consents: () => raw<ConsentState[]>('GET', '/users/me/consents'),
       recordConsent: (type: ConsentType, granted: boolean, version: string) =>
         raw<ConsentState[]>('POST', '/users/me/consents', { body: { type, granted, version } }),

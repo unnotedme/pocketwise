@@ -23,6 +23,28 @@ export interface User {
   budgetingMode: BudgetingMode;
   onboardingCompleted: boolean;
   createdAt: Instant;
+  /** False for accounts that sign in only with Google or Apple. */
+  hasPassword: boolean;
+}
+
+export type SocialProvider = 'google' | 'apple';
+
+export interface AuthProviders {
+  google: { enabled: boolean; clientId: string | null };
+  apple: { enabled: boolean; clientId: string | null };
+}
+
+export interface SocialSignInRequest {
+  /** The provider's signed ID token. */
+  idToken: string;
+  /** The raw nonce generated for this sign-in. */
+  nonce: string;
+  /** Required when this creates a new account. */
+  acceptTerms?: boolean;
+  /** Apple shares the name only on the first sign-in. */
+  displayName?: string;
+  timezone?: string;
+  currency?: string;
 }
 
 export interface AuthResponse {

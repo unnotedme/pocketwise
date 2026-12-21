@@ -1,6 +1,6 @@
 'use client';
 
-import { addDays, describeSchedule, relativeDay, type Bill, type BillOccurrence, type RecordScope } from '@pocketwise/types';
+import { addDays, describeSchedule, relativeDayInSentence, type Bill, type BillOccurrence, type RecordScope } from '@pocketwise/types';
 import { Pause, Pencil, Play, Plus, Receipt, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Amount } from '@/components/finance/amount';
@@ -57,7 +57,7 @@ export default function BillsPage() {
     setPaying({
       kind: 'bill',
       title: `Pay ${o.billName}`,
-      description: `Due ${relativeDay(o.dueDate, today, locale).toLowerCase()}. Enter less for a partial payment.`,
+      description: `Due ${relativeDayInSentence(o.dueDate, today, locale)}. Enter less for a partial payment.`,
       defaultAmount: o.remainingAmount,
       accountId: o.accountId,
       submit: (v) => api.bills.pay(o.id, { amount: v.amount, paidOn: v.date, accountId: v.accountId, recordTransaction: v.recordTransaction }),
@@ -148,7 +148,7 @@ export default function BillsPage() {
                     </p>
                   )}
                   <p className="text-sm text-text-secondary">
-                    {b.nextDueDate ? `Next due ${relativeDay(b.nextDueDate, today, locale).toLowerCase()}` : 'No upcoming due dates'}
+                    {b.nextDueDate ? `Next due ${relativeDayInSentence(b.nextDueDate, today, locale)}` : 'No upcoming due dates'}
                   </p>
                   {b.editable && <div className="mt-auto flex flex-wrap gap-1 pt-2">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(b)}><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
@@ -216,7 +216,7 @@ function OccurrenceRow({
           {o.autopay && unpaid && <Badge>Autopay</Badge>}
         </div>
         <p className="text-sm text-text-secondary">
-          Due {relativeDay(o.dueDate, today, locale).toLowerCase()}
+          Due {relativeDayInSentence(o.dueDate, today, locale)}
           {partial && ` · ${money(o.paidAmount, o.currency)} paid, ${money(o.remainingAmount, o.currency)} left`}
           {shared && ` · shared, ${o.responsibleUserId === me ? 'you pay' : `${memberName(o.responsibleUserId)} pays`}`}
           {shared && lastPayment && lastPayment.paidByUserId !== me && ` · paid by ${memberName(lastPayment.paidByUserId)}`}

@@ -1,7 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changePasswordSchema, deleteAccountSchema, type ChangePasswordInput, type DeleteAccountInput } from '@pocketwise/validation';
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+  deleteAccountWithoutPasswordSchema,
+  type ChangePasswordInput,
+  type DeleteAccountInput,
+} from '@pocketwise/validation';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -50,10 +56,12 @@ export function ChangePasswordForm() {
 
 export function DeleteAccountDialog() {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const hasPassword = user?.hasPassword ?? true;
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<DeleteAccountInput>({
-    resolver: zodResolver(deleteAccountSchema),
+    // Google/Apple-only accounts have no password to check: typing DELETE is the confirmation.
+    resolver: zodResolver(hasPassword ? deleteAccountSchema : deleteAccountWithoutPasswordSchema) as never,
   });
   return (
     <Dialog>
@@ -70,7 +78,7 @@ export function DeleteAccountDialog() {
           onSubmit={handleSubmit(async ({ password }) => {
             setError(null);
             try {
-              await api.users.deleteAccount(password);
+              await api.users.deleteAccount(hasPassword ? password : null);
               await logout().catch(() => undefined);
               router.replace('/');
             } catch (e) {
@@ -79,9 +87,11 @@ export function DeleteAccountDialog() {
           })}
         >
           {error && <Alert tone="error">{error}</Alert>}
-          <Field label="Password" error={errors.password?.message}>
-            <Input type="password" autoComplete="current-password" {...register('password')} />
-          </Field>
+          {hasPassword && (
+            <Field label="Password" error={errors.password?.message}>
+              <Input type="password" autoComplete="current-password" {...register('password')} />
+            </Field>
+          )}
           <Field label='Type "DELETE" to confirm' error={errors.confirmation?.message}>
             <Input autoComplete="off" {...register('confirmation')} />
           </Field>

@@ -46,7 +46,7 @@ Web clients receive the refresh token as an `HttpOnly` cookie `pw_refresh` (path
 | PATCH | `/users/me` | `{displayName?, defaultCurrency?, timezone?, locale?, budgetingMode?}` |
 | POST | `/users/me/onboarding/complete` | Marks onboarding complete |
 | PUT | `/users/me/password` | `{currentPassword, newPassword}` — revokes other sessions |
-| DELETE | `/users/me` | `{password}` — deletes account (see DATABASE_DESIGN retention) |
+| DELETE | `/users/me` | `{password}`, or `{confirmation: "DELETE"}` for accounts without a password — deletes account (see DATABASE_DESIGN retention) |
 | GET | `/users/me/consents` | Current consent state |
 | POST | `/users/me/consents` | `{type, granted, version}` |
 
@@ -222,10 +222,25 @@ hand: 422; their balance is the bank's as of `balanceStatedAt`); transactions ga
 | DELETE | `/push-subscriptions` | `{ kind, token }` |
 | GET | `/notifications/web-push-key` | VAPID public key; 404 when browser push isn't configured |
 
+## Implemented — Phase 6 (reports)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/reports?month=YYYY-MM&months=1..24` | Monthly income/spending (partial month flagged), category breakdown with percent, top-5 category trends, personal vs shared. One currency (the user's default); `otherCurrenciesExcluded` says when other currencies were left out. Future months → 400 |
+
+## Implemented — Phase 7 (sign-in and data rights)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/auth/providers` | Public. `{google:{enabled, clientId}, apple:{enabled, clientId}}` from `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` |
+| POST | `/auth/social/{google\|apple}` | Public, rate-limited. `{idToken, nonce, acceptTerms?, displayName?, timezone?, currency?}` → same response as login. 401 for any token that fails verification; 400 when the provider email isn't confirmed or terms are needed for a new account |
+| GET | `/users/me/export` | JSON attachment (`pocketwise-export-v1`) of everything held about the caller; `Cache-Control: no-store`; audited |
+
+`User` responses now include `hasPassword` (false for Google/Apple-only accounts).
+
 ## Planned endpoints
 
 | Area | Endpoints |
 | --- | --- |
 | Transactions | `source`, `status` filters |
 | Calendar | `scope=` parameter, `GET /calendar/upcoming?limit=` |
-| Reports | `GET /reports/income-vs-expenses`, `/reports/categories`, `/reports/trends`, `/reports/ownership` |

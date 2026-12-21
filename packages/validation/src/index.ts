@@ -106,6 +106,11 @@ export const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Enter your password to confirm'),
   confirmation: z.literal('DELETE', { message: 'Type DELETE to confirm' }),
 });
+
+/** For accounts that sign in only with Google or Apple: there's no password to check. */
+export const deleteAccountWithoutPasswordSchema = z.object({
+  confirmation: z.literal('DELETE', { message: 'Type DELETE to confirm' }),
+});
 export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 
 // ---- Milestone 2: personal budgeting ----------------------------------------------------------

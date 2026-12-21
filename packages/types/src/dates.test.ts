@@ -78,3 +78,12 @@ describe('report months', () => {
     expect(previousMonth('2026-12')).toBe('2026-11');
   });
 });
+
+describe('relativeDayInSentence', () => {
+  it('lowercases relative words but keeps month names capitalised', async () => {
+    const { relativeDayInSentence } = await import('./dates');
+    expect(relativeDayInSentence('2026-12-22', '2026-12-21')).toBe('tomorrow');
+    expect(relativeDayInSentence('2027-01-18', '2026-12-21')).toMatch(/^Jan/);
+    expect(relativeDayInSentence('2026-12-24', '2026-12-21')).toBe('in 3 days');
+  });
+});

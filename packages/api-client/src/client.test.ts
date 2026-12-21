@@ -14,6 +14,7 @@ const user: User = {
   budgetingMode: 'PERSONAL',
   onboardingCompleted: false,
   createdAt: '2026-12-20T00:00:00Z',
+  hasPassword: true,
 };
 
 function json(status: number, body?: unknown): Response {
@@ -52,6 +53,26 @@ describe('api client', () => {
     await api.auth.register({ email: 'a@b.co', password: 'x'.repeat(10), displayName: 'A', acceptTerms: true });
     expect(await tokens.getRefreshToken()).toBe('R1');
     expect(fetchMock.mock.calls[0]![1].headers['X-Client-Type']).toBe('mobile');
+  });
+
+  it('social sign-in posts the ID token without auth and stores the session', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(200, auth('A1', 'R1')));
+    const tokens = memoryTokenStore();
+    const api = createApiClient({ baseUrl: 'http://api', clientType: 'mobile', tokens, fetch: fetchMock });
+    await api.auth.social('apple', { idToken: 'T', nonce: 'N', acceptTerms: true });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('http://api/api/v1/auth/social/apple');
+    expect(JSON.parse(init.body)).toEqual({ idToken: 'T', nonce: 'N', acceptTerms: true });
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(await tokens.getRefreshToken()).toBe('R1');
+  });
+
+  it('deletes a password-less account with the DELETE confirmation', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(201, auth('A1', 'R1'))).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: 'http://api', clientType: 'mobile', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.auth.register({ email: 'a@b.co', password: 'x'.repeat(10), displayName: 'A', acceptTerms: true });
+    await api.users.deleteAccount(null);
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual({ confirmation: 'DELETE' });
   });
 
   it('refreshes once on 401 and retries the original request', async () => {

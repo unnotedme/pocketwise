@@ -42,7 +42,9 @@ public class FinancialDataEraser {
             "DELETE FROM notifications WHERE user_id = ?",
             "DELETE FROM notification_preferences WHERE user_id = ?",
             "DELETE FROM notification_settings WHERE user_id = ?",
-            "DELETE FROM push_subscriptions WHERE user_id = ?");
+            "DELETE FROM push_subscriptions WHERE user_id = ?",
+            // Links to Google/Apple accounts: without this the provider account would sign back in to a deleted user.
+            "DELETE FROM user_identities WHERE user_id = ?");
 
     private final JdbcTemplate jdbc;
 

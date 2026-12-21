@@ -98,6 +98,12 @@ export function relativeDay(date: LocalDate, today: LocalDate, locale = 'en-CA')
   return formatDate(date, locale);
 }
 
+/** For use mid-sentence ("Due tomorrow", "Due Jan 18"): lowercases the relative words only, never a month name. */
+export function relativeDayInSentence(date: LocalDate, today: LocalDate, locale = 'en-CA'): string {
+  const label = relativeDay(date, today, locale);
+  return label === 'Today' || label === 'Tomorrow' || label === 'Yesterday' ? label.toLowerCase() : label;
+}
+
 export const FREQUENCY_LABELS: Record<Frequency, string> = {
   ONCE: 'One time',
   WEEKLY: 'Weekly',

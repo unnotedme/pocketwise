@@ -1,6 +1,6 @@
 'use client';
 
-import { relativeDay, type HouseholdSummary } from '@pocketwise/types';
+import { relativeDay, relativeDayInSentence, type HouseholdSummary } from '@pocketwise/types';
 import Link from 'next/link';
 import { Amount } from '@/components/finance/amount';
 import { BillStatusBadge } from '@/components/finance/status-badge';
@@ -123,7 +123,7 @@ function Overview({ s }: { s: HouseholdSummary }) {
                     <div>
                       <p className="flex flex-wrap items-center gap-2 font-medium">{o.billName} <BillStatusBadge status={o.status} /></p>
                       <p className="text-sm text-text-secondary">
-                        Due {relativeDay(o.dueDate, s.today, locale).toLowerCase()}{who && ` · ${who.me ? 'you pay' : `${who.displayName} pays`}`}
+                        Due {relativeDayInSentence(o.dueDate, s.today, locale)}{who && ` · ${who.me ? 'you pay' : `${who.displayName} pays`}`}
                       </p>
                     </div>
                     <Amount value={o.remainingAmount} currency={o.currency} className="font-semibold" />
