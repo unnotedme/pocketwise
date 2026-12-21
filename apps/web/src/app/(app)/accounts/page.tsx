@@ -14,7 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
-import { balanceLabel } from '@/lib/format';
+import { balanceLabel, useLocale, useLocalDateOf } from '@/lib/format';
 import { useAccounts, useInvalidateFinance } from '@/lib/queries';
 
 export default function AccountsPage() {
@@ -85,6 +85,8 @@ export default function AccountsPage() {
 }
 
 function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account; onEdit: () => void; onToggleArchive: () => void }) {
+  const localDate = useLocalDateOf();
+  const locale = useLocale();
   return (
     <li>
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -103,7 +105,7 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
           <p className="mt-1 text-sm text-text-secondary">
             {[a.institutionName, a.mask ? `••${a.mask}` : null].filter(Boolean).join(' · ') || a.currency}
             {' · '}
-            {a.connectionId ? 'as of last sync' : 'balance stated'} {formatDate(a.balanceStatedAt.slice(0, 10))}
+            {a.connectionId ? 'as of last sync' : 'balance stated'} {formatDate(localDate(a.balanceStatedAt), locale)}
           </p>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">

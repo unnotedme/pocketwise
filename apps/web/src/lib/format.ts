@@ -1,6 +1,7 @@
 'use client';
 
 import { formatMoney, todayIn, type LocalDate } from '@pocketwise/types';
+import { useCallback } from 'react';
 import { useAuth } from './auth-context';
 
 /** Formats a decimal-string amount; never converts money to floats for arithmetic. */
@@ -23,4 +24,11 @@ export function useToday(): LocalDate {
 export function useLocale(): string {
   const { user } = useAuth();
   return user?.locale ?? 'en-CA';
+}
+
+/** The user's calendar date for an instant (not the UTC date, which is tomorrow on evenings in Halifax). */
+export function useLocalDateOf(): (instant: string) => LocalDate {
+  const { user } = useAuth();
+  const tz = user?.timezone ?? 'America/Halifax';
+  return useCallback((instant: string) => todayIn(tz, new Date(instant)), [tz]);
 }
