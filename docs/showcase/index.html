@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocketwise showcase</title>
+<meta name="claude:search" content="A product website for Pocketwise, a calm personal and household budgeting app for web, iPhone and Android. It explains what the app does and why it helps, with real screenshots of the dashboard, reports, bills, calendar, budgets and savings goals, plus an honest project status. Green and warm off-white, like a landing page or product tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F6F0,#101a14);--surface:light-dark(#FFFFFF,#18241c);--ink:light-dark(#26352D,#E7EEE8);
+  --soft:light-dark(#5F6B63,#A9B8AD);--line:light-dark(#E6E8E1,#2a3a30);--green:light-dark(#315641,#8CC5A2);
+  --green-deep:#315641;--mint:light-dark(#DCE9DF,#1f3327);--clay:light-dark(#B0654A,#E3A188);--on-green:#FFFFFF}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--green)}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:700;letter-spacing:-0.02em}
+h1{font-size:clamp(36px,5.4vw,56px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:19px;letter-spacing:-0.01em;line-height:1.25}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.muted{color:var(--soft)}
+.note{font-size:13.5px;color:var(--soft)}
+:focus-visible{outline:3px solid var(--clay);outline-offset:3px;border-radius:6px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--green-deep);display:grid;place-items:center}
+.mark i{width:13px;height:11px;border-radius:3px;background:#F7F6F0;position:relative}
+.mark i::after{content:"";position:absolute;right:2px;top:3.5px;width:4px;height:4px;border-radius:50%;background:#C98267}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+.links a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:8px}
+.links a:hover{background:var(--mint)}
+
+/* hero */
+.hero{background:var(--green-deep);color:#F2F6F3;padding-bottom:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px);align-items:end}
+.hero h1{color:#FFFFFF}
+.hero .lede{font-size:clamp(17px,1.6vw,19px);margin-top:18px;color:#D6E4DA;max-width:34em}
+.hero .copy{padding-bottom:clamp(40px,6vw,88px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chips span{font-size:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#E9F1EB}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:10px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.light{background:#F7F6F0;color:#26352D}
+.btn.ghost{color:#FFFFFF;border:1.5px solid rgba(255,255,255,.4)}
+.stage{position:relative;padding-bottom:clamp(24px,4vw,48px)}
+.browser{border-radius:14px 14px 10px 10px;background:#FFFFFF;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);overflow:hidden}
+.browser .bar{height:30px;background:#ECEDE7;display:flex;align-items:center;gap:6px;padding:0 12px}
+.browser .bar b{width:10px;height:10px;border-radius:50%;background:#CFD3CA}
+.browser .bar span{margin-left:14px;flex:1;max-width:260px;height:16px;border-radius:6px;background:#F7F7F3}
+.phone{position:absolute;right:-2%;bottom:-6%;width:clamp(120px,24%,220px);border-radius:28px;border:7px solid #0f1a14;background:#0f1a14;box-shadow:0 24px 50px -12px rgba(0,0,0,.55);overflow:hidden}
+.phone img{border-radius:20px}
+
+/* what it is */
+.what .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px)}
+.what p+p{margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.fact b{display:block;font-size:24px;letter-spacing:-0.02em}
+.fact span{font-size:14.5px;color:var(--soft)}
+
+/* features */
+.features{background:var(--surface);border-block:1px solid var(--line)}
+.feature{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(28px,4vw,48px)}
+.feature+.feature{border-top:1px solid var(--line)}
+.feature:nth-child(even) .shot{order:-1}
+.feature p{margin-top:12px;color:var(--soft)}
+.feature ul{margin:14px 0 0;padding-left:20px;color:var(--ink)}
+.feature li{margin-top:6px}
+.shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(20,40,28,.35);background:#F7F6F0;cursor:zoom-in;padding:0;display:block;width:100%}
+.shot.tall{max-width:300px;justify-self:center;border-radius:22px}
+.section-head{max-width:46em}
+.section-head p{margin-top:12px;color:var(--soft);font-size:17px}
+
+/* pros */
+.pros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.pro{border-top:3px solid var(--green);padding-top:16px}
+.pro p{margin-top:8px;color:var(--soft);font-size:15.5px}
+
+/* gallery */
+.gallery{background:var(--mint)}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;margin-top:28px}
+.rail figure{flex:0 0 min(78%,560px);scroll-snap-align:start;margin:0}
+.rail figure.p{flex-basis:min(48%,240px)}
+.rail figcaption{font-size:14.5px;margin-top:10px}
+.rail-ctl{display:flex;gap:8px;margin-top:4px}
+.rail-ctl button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;cursor:pointer}
+
+/* built */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.stat b{display:block;font-size:clamp(28px,3vw,36px);letter-spacing:-0.02em;color:var(--green)}
+.stat span{font-size:14.5px;color:var(--soft)}
+.stack-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stack-list div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:15px}
+.stack-list b{display:block;margin-bottom:4px}
+
+/* status */
+.status .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
+.col ul{margin:12px 0 0;padding-left:20px}
+.col li{margin-top:8px;font-size:15.5px}
+.col.done h3{color:var(--green)}
+.col.todo h3{color:var(--clay)}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
+.phases span{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.phases span.m{background:var(--green-deep);color:#fff;border-color:var(--green-deep)}
+
+footer{background:var(--green-deep);color:#D6E4DA}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer a{color:#FFFFFF}
+
+dialog{border:0;padding:0;border-radius:12px;max-width:min(1200px,94vw);background:transparent}
+dialog::backdrop{background:rgba(10,20,14,.8)}
+dialog img{max-height:86vh;width:auto;border-radius:12px}
+dialog button{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;border-radius:10px;border:0;background:rgba(255,255,255,.92);font-size:22px;cursor:pointer}
+
+@media(max-width:860px){
+  .hero .wrap,.what .wrap,.feature{grid-template-columns:minmax(0,1fr)}
+  .hero .copy{padding-bottom:8px}
+  .feature:nth-child(even) .shot{order:0}
+  .pros,.stack-list{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .status .cols{grid-template-columns:minmax(0,1fr)}
+  .links a:not(.keep){display:none}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Site">
+  <div class="wrap">
+    <a class="logo" href="#top"><span class="mark" aria-hidden="true"><i></i></span>Pocketwise</a>
+    <div class="links">
+      <a href="#what">What it is</a>
+      <a href="#features">Features</a>
+      <a href="#why" class="keep">Why it helps</a>
+      <a href="#screens" class="keep">Screens</a>
+      <a href="#status">Status</a>
+    </div>
+  </div>
+</nav>
+
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="copy">
+      <h1>Know what you can safely spend, before payday.</h1>
+      <p class="lede">Pocketwise is a calm budgeting app for individuals and households in Canada. It brings your balances, bills, paydays, budgets and goals into one honest number, on the web, iPhone and Android.</p>
+      <div class="chips"><span>Web, iOS and Android</span><span>Personal and household</span><span>CAD first</span><span>No judgement</span></div>
+      <div class="cta"><a class="btn light" href="#screens">See the screens</a><a class="btn ghost" href="#status">Where it stands</a></div>
+    </div>
+    <div class="stage">
+      <div class="browser">
+        <div class="bar" aria-hidden="true"><b></b><b></b><b></b><span></span></div>
+        <img src="screens/dashboard.jpg" width="1920" height="1230" alt="Pocketwise dashboard: $1,306.98 available to spend until the next payday on December 24, $1,487.60 in accounts, and this month's spending broken down by category.">
+      </div>
+      <div class="phone"><img src="screens/phone-quick-add.jpg" width="780" height="1688" alt="The quick add form on a phone: amount 6.75, coffee and a muffin, added in two fields."></div>
+    </div>
+  </div>
+</header>
+
+<section class="band what" id="what" aria-labelledby="what-h">
+  <div class="wrap">
+    <div>
+      <h2 id="what-h">One honest view of your money, for you and the people you share it with.</h2>
+      <p class="note" style="margin-top:14px">Screenshots on this page come from a local development build with sample data (the person “Jordan” and every amount are made up).</p>
+    </div>
+    <div>
+      <p>Most budgeting apps show you where money went. Pocketwise answers the question people actually ask: <strong>how much can I spend right now without coming up short?</strong> It takes what is in your everyday accounts, subtracts the bills due before your next payday and what you planned to save, and shows the rest, with the working shown one tap away.</p>
+      <p>Around that number sit the everyday tools: a two-tap way to log spending, a calendar of bills and paydays, budgets and savings goals, gentle reminders, and reports that explain the month in plain words. Couples and roommates can share a household while keeping private spending private.</p>
+      <div class="facts" style="margin-top:22px">
+        <div class="fact"><b>2 fields</b><span>to record an expense, from any screen</span></div>
+        <div class="fact"><b>3 apps</b><span>web, iPhone and Android, sharing one account</span></div>
+        <div class="fact"><b>0</b><span>bank passwords stored, ever</span></div>
+        <div class="fact"><b>WCAG 2.2 AA</b><span>accessibility target, checked on every screen</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band features" id="features" aria-labelledby="features-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="features-h">What it does</h2>
+      <p>Every feature below is built and tested. Click a screenshot to see it larger.</p>
+    </div>
+    <div id="feature-list"></div>
+  </div>
+</section>
+
+<section class="band" id="why" aria-labelledby="why-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="why-h">Why it helps</h2>
+      <p>The advantages come from a few deliberate choices, not from more features.</p>
+    </div>
+    <div class="pros" id="pros"></div>
+  </div>
+</section>
+
+<section class="band gallery" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="screens-h">More screens</h2>
+      <p>Desktop and phone, all from the running app. Sample data.</p>
+    </div>
+    <div class="rail" id="rail" tabindex="0" aria-label="Screenshots"></div>
+    <div class="rail-ctl"><button type="button" id="prev" aria-label="Previous screenshot">‹</button><button type="button" id="next" aria-label="Next screenshot">›</button></div>
+  </div>
+</section>
+
+<section class="band" id="built" aria-labelledby="built-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="built-h">How it is built</h2>
+      <p>One codebase for three apps, with the money rules enforced on the server and tests run on every change. Numbers below are from the latest full run.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="stack-list" id="stack"></div>
+  </div>
+</section>
+
+<section class="band status" id="status" aria-labelledby="status-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="status-h">Where it stands today</h2>
+      <p>All seven planned phases have been built. It isn't in public use yet, and here is exactly what is still missing.</p>
+    </div>
+    <div class="phases" id="phases"></div>
+    <div class="cols">
+      <div class="col done"><h3>Built and tested</h3><ul id="done"></ul></div>
+      <div class="col todo"><h3>Not done yet</h3><ul id="todo"></ul></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <a class="logo" href="#top" style="color:#fff"><span class="mark" aria-hidden="true" style="background:#F7F6F0"><i style="background:#315641"></i></span>Pocketwise</a>
+    <p>Not a bank and not financial advice. Not yet available to the public.</p>
+  </div>
+</footer>
+
+<dialog id="zoom" aria-label="Screenshot">
+  <button type="button" id="zoom-close" aria-label="Close">×</button>
+  <img id="zoom-img" alt="">
+</dialog>
+
+<script>
+{
+const features = [
+  { title: 'Available to spend', img: 'dashboard', w: 1920, h: 1230,
+    alt: 'Dashboard showing $1,306.98 available to spend, the next payday in 3 days, and spending by category for December.',
+    text: 'The dashboard leads with one figure: what you can spend until your next payday, after the bills due before then and what you set aside for goals.',
+    points: ['“How is this calculated?” shows every step', 'Next payday and this month’s totals beside it', 'Where the money went, by category'] },
+  { title: 'Bills and paydays, never a surprise', img: 'bills', w: 1920, h: 1230,
+    alt: 'Bills page listing water past due, Nova Scotia Power due today and a phone plan on autopay, each with a Mark paid button.',
+    text: 'Recurring bills and income follow their real schedules, monthly, every two weeks or twice a month, and land on a calendar.',
+    points: ['Past due, due today and autopay are labelled', 'Mark paid records the payment and the transaction', 'Partial payments and skipped months are handled'] },
+  { title: 'A calendar of the month', img: 'calendar', w: 1920, h: 1230,
+    alt: 'Month calendar for December 2026 with daily spending amounts and dots for paydays, bills due and past-due bills.',
+    text: 'Each day shows what was spent, what is due and when money arrives, so tight weeks are visible early.' },
+  { title: 'Budgets that speak plainly', img: 'budgets', w: 1920, h: 1230,
+    alt: 'Budgets for December: groceries at 88% with $47.60 left marked getting close, dining out and transportation on track.',
+    text: 'Set a monthly limit per category, for yourself or the whole household. Each one says where it stands in words, not just colour.',
+    points: ['“Getting close” instead of alarms', 'Personal and household budgets side by side'] },
+  { title: 'Savings goals with a plan', img: 'savings', w: 1920, h: 1230,
+    alt: 'Savings goals: an emergency fund at $1,200 of $3,000 by August 2027 and a summer trip at $325 of $1,500.',
+    text: 'Goals suggest the monthly amount that gets you there on time, and planned contributions come out of what is available to spend.' },
+  { title: 'Reports you can read', img: 'reports-categories', w: 1920, h: 1230,
+    alt: 'Reports page with income and spending bars for six months, spending by category for December, and personal versus shared spending.',
+    text: 'Six or twelve months of income against spending, the month by category, trends for your biggest categories, and personal versus shared.',
+    points: ['Every chart has a one-line summary and a “Show as table” view', 'Keyboard and screen-reader friendly'] },
+  { title: 'Reminders that respect you', img: 'notifications', w: 1920, h: 1230,
+    alt: 'Notifications page listing reminders such as a bill due tomorrow and a payday expected, in calm wording.',
+    text: 'Bills due soon, paydays, budgets nearing their limit. In the app, by email or as push notifications, with quiet hours in your own time zone.' },
+];
+const pros = [
+  ['Honest numbers', 'Available-to-spend is an estimate and says so, with its working shown. Pending bank items are labelled, and no number is ever padded or rounded in your favour.'],
+  ['Calm, never shaming', 'No red alarms for normal life. Budgets say “getting close”, reminders say what is due, and nothing scolds you for spending.'],
+  ['Private by design', 'Bank sign-ins happen at the bank’s own provider; Pocketwise never sees or stores bank passwords. Access keys are encrypted and never reach your device.'],
+  ['Built for households', 'Share bills, budgets and goals with a partner or roommates. Private transactions stay private, and the server enforces it, not the app.'],
+  ['Accessible to everyone', 'Designed to WCAG 2.2 AA: automated checks find zero issues on every main screen, charts have table views, and touch targets are large.'],
+  ['Your data stays yours', 'Download everything as a file at any time, or delete your account and your financial records with it.'],
+  ['Works where you are', 'One account across web, iPhone and Android. Add an expense in seconds on your phone, review the month on a big screen.'],
+  ['Made for Canada', 'Canadian dollars, local time zones, and plans for Canadian data residency. Other currencies are flagged, never silently mixed.'],
+  ['Bank linking is optional', 'Everything works with manual accounts. Connecting a bank is a choice you make, with consent asked each time.'],
+];
+const gallery = [
+  ['reports', 'Income and spending, six months', 0],
+  ['phone-dashboard', 'Dashboard on a phone', 1],
+  ['budgets', 'Budgets in plain words', 0],
+  ['phone-reports', 'Reports on a phone', 1],
+  ['calendar', 'Bills and paydays by day', 0],
+  ['phone-quick-add', 'Quick add on a phone', 1],
+  ['savings', 'Savings goals', 0],
+  ['notifications', 'Calm reminders', 0],
+];
+const stats = [
+  ['219', 'API tests passing'],
+  ['43 + 25', 'web and mobile UI tests passing'],
+  ['12', 'screens scanned for accessibility, 0 issues'],
+  ['79', 'shared package tests passing'],
+];
+const stack = [
+  ['Web', 'Next.js 16, React, TypeScript, Tailwind CSS, TanStack Query'],
+  ['Phones', 'Expo SDK 58, React Native 0.88, Expo Router'],
+  ['Server', 'Spring Boot 4.2 on Java 21, PostgreSQL 17, Flyway'],
+  ['Money', 'Exact decimals end to end, never floating point'],
+  ['Security', 'Short-lived tokens, rotating sessions, rate limits, a content security policy, an audit trail'],
+  ['Hosting plan', 'AWS in Canada (ca-central-1), written as Terraform'],
+];
+const phases = ['1 Foundation', '2 Personal budgeting', '3 Households, budgets, goals', '4 Bank connections', '5 Reminders', '6 Reports and quality', '7 Beta readiness'];
+const done = [
+  'Accounts, transactions, quick add, income, bills and the calendar',
+  'Households with private and shared records, budgets and savings goals',
+  'Bank connections through Plaid’s sandbox, plus a mock provider for development',
+  'Reminders in the app and by email; Web Push and Android push implemented',
+  'Reports with accessible charts on web and phone',
+  'Sign in with Google or Apple on the web (tested against a stand-in, not yet the real services), data export and account deletion',
+];
+const todo = [
+  'Public launch: the beta hasn’t started and nothing is deployed yet',
+  'Real bank connections: sandbox only, pending a managed-key setup and provider approval',
+  'Push notifications on iPhone, and Google/Apple sign-in in the phone apps',
+  'An independent security test and a lawyer’s privacy review (only internal reviews so far)',
+  'Setting up budgets, bills and goals from the phone (done on the web today)',
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const img = (name, alt, w, h) => `<button type="button" class="shot" data-src="screens/${name}.jpg" data-alt="${esc(alt)}"><img loading="lazy" src="screens/${name}.jpg" width="${w}" height="${h}" alt="${esc(alt)}"></button>`;
+
+document.getElementById('feature-list').innerHTML = features.map((f) => `
+  <div class="feature">
+    <div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>${f.points ? `<ul>${f.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>
+    ${img(f.img, f.alt, f.w, f.h)}
+  </div>`).join('');
+document.getElementById('pros').innerHTML = pros.map(([t, d]) => `<div class="pro"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
+document.getElementById('rail').innerHTML = gallery.map(([n, c, phone]) => `
+  <figure class="${phone ? 'p' : ''}">${img(n, c, phone ? 780 : 1920, phone ? 1688 : 1230).replace('class="shot"', `class="shot${phone ? ' tall' : ''}"`)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
+document.getElementById('stats').innerHTML = stats.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+document.getElementById('stack').innerHTML = stack.map(([b, s]) => `<div><b>${esc(b)}</b>${esc(s)}</div>`).join('');
+document.getElementById('phases').innerHTML = phases.map((p) => `<span class="m">${esc(p)}</span>`).join('');
+document.getElementById('done').innerHTML = done.map((d) => `<li>${esc(d)}</li>`).join('');
+document.getElementById('todo').innerHTML = todo.map((d) => `<li>${esc(d)}</li>`).join('');
+
+const rail = document.getElementById('rail');
+const step = (dir) => {
+  const items = [...rail.children];
+  const left = rail.scrollLeft;
+  const target = dir > 0 ? items.find((el) => el.offsetLeft - rail.offsetLeft > left + 4) : [...items].reverse().find((el) => el.offsetLeft - rail.offsetLeft < left - 4);
+  (target || items[dir > 0 ? items.length - 1 : 0]).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+};
+document.getElementById('prev').addEventListener('click', () => step(-1));
+document.getElementById('next').addEventListener('click', () => step(1));
+rail.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+
+const zoom = document.getElementById('zoom');
+const zimg = document.getElementById('zoom-img');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button.shot');
+  if (!b) return;
+  zimg.src = b.dataset.src;
+  zimg.alt = b.dataset.alt;
+  if (typeof zoom.showModal === 'function') zoom.showModal();
+});
+document.getElementById('zoom-close').addEventListener('click', () => zoom.close());
+zoom.addEventListener('click', (e) => { if (e.target === zoom) zoom.close(); });
+}
+</script>
+</body>
+</html>
