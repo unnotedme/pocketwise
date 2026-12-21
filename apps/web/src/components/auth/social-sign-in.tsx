@@ -1,6 +1,7 @@
 'use client';
 
 import type { SocialProvider, User } from '@pocketwise/types';
+import { deviceTimezone } from '@pocketwise/validation';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -30,7 +31,7 @@ export function SocialSignIn({ onSuccess }: { onSuccess: (user: User) => void })
         nonce,
         acceptTerms: true,
         displayName,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: deviceTimezone(),
       });
       setUser(res.user);
       onSuccess(res.user);

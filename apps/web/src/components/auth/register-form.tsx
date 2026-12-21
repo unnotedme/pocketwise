@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { RegisterRequest, User } from '@pocketwise/types';
-import { DEFAULT_TIMEZONE, PASSWORD_MIN, registerSchema, type RegisterInput } from '@pocketwise/validation';
+import { deviceTimezone, PASSWORD_MIN, registerSchema, type RegisterInput } from '@pocketwise/validation';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -11,14 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { applyApiError } from '@/lib/form-errors';
-
-function browserTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIMEZONE;
-  } catch {
-    return DEFAULT_TIMEZONE;
-  }
-}
 
 export function RegisterForm({ onSubmit, onSuccess }: {
   onSubmit: (values: RegisterRequest) => Promise<User>;
@@ -38,7 +30,7 @@ export function RegisterForm({ onSubmit, onSuccess }: {
         setFormError(null);
         const parsed = registerSchema.parse(values);
         try {
-          onSuccess(await onSubmit({ ...parsed, timezone: browserTimezone() }));
+          onSuccess(await onSubmit({ ...parsed, timezone: deviceTimezone() }));
         } catch (e) {
           setFormError(applyApiError(e, setError));
         }
