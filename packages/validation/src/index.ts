@@ -307,6 +307,33 @@ export type BankConsentInput = z.input<typeof bankConsentSchema>;
 export const bankDisconnectSchema = z.object({ deleteImported: z.boolean() });
 export type BankDisconnectInput = z.input<typeof bankDisconnectSchema>;
 
+const quietTime = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: 'Use a time like 22:00' })
+  .or(z.literal(''));
+
+/** Reminder settings. Quiet hours: both times or neither. */
+export const notificationSettingsSchema = z
+  .object({
+    billLeadDays: z.coerce
+      .number({ error: 'Choose how many days ahead' })
+      .int()
+      .min(0, { error: 'Choose 0 to 14 days' })
+      .max(14, { error: 'Choose 0 to 14 days' }),
+    quietHoursEnabled: z.boolean(),
+    quietStart: quietTime,
+    quietEnd: quietTime,
+  })
+  .superRefine((v, ctx) => {
+    if (v.quietHoursEnabled) {
+      if (!v.quietStart) ctx.addIssue({ code: 'custom', path: ['quietStart'], message: 'Choose when quiet hours start' });
+      if (!v.quietEnd) ctx.addIssue({ code: 'custom', path: ['quietEnd'], message: 'Choose when quiet hours end' });
+      if (v.quietStart && v.quietStart === v.quietEnd)
+        ctx.addIssue({ code: 'custom', path: ['quietEnd'], message: 'Start and end need to be different times' });
+    }
+  });
+export type NotificationSettingsInput = z.input<typeof notificationSettingsSchema>;
+
 /** Flattens a ZodError into { field: firstMessage }. Handy for React Native forms and tests. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

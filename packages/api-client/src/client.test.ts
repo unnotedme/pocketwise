@@ -150,6 +150,28 @@ describe('bank client', () => {
   });
 });
 
+describe('notifications client', () => {
+  it('calls the notification endpoints', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => json(200, {}));
+    const api = createApiClient({ baseUrl: '', clientType: 'web', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.notifications.list();
+    await api.notifications.list({ unreadOnly: true, page: 1 });
+    await api.notifications.markRead('n1');
+    await api.notifications.markAllRead();
+    await api.notifications.subscribe({ kind: 'FCM', token: 't1', platform: 'IOS' });
+    await api.notifications.unsubscribe('FCM', 't1');
+    const calls = fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.body ?? null]);
+    expect(calls).toEqual([
+      ['GET', '/api/v1/notifications', null],
+      ['GET', '/api/v1/notifications?unreadOnly=true&page=1', null],
+      ['POST', '/api/v1/notifications/n1/read', null],
+      ['POST', '/api/v1/notifications/read-all', null],
+      ['POST', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1","platform":"IOS"}'],
+      ['DELETE', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1"}'],
+    ]);
+  });
+});
+
 describe('query()', () => {
   it('drops empty values and encodes the rest', async () => {
     const { query } = await import('./client');
