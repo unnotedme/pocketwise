@@ -3,7 +3,7 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 3: Household & budgets.** Complete on branch `feature/phase-3-household` (not yet merged to `develop`);
+**Phase 3: Household & budgets.** Complete and merged into `develop`;
 see "Verification (Phase 3)". Phases 1 and 2 are complete and merged. Next up: **Phase 4: Bank connectivity**.
 
 ## Phase 3: Household & budgets (completed features)
@@ -231,6 +231,5 @@ Spring Boot 4.x; JWT + rotating refresh tokens; same-origin web proxy; mobile us
 NativeWind; secondary text colour darkened for WCAG AA; VARCHAR + CHECK constraints instead of CHAR/enums.
 
 ## Next steps (Phase 4, Bank connectivity)
-1. Merge `feature/phase-3-household` into `develop` after review.
-2. Provider port and mock adapter; Plaid sandbox link/exchange with encrypted access tokens (never sent to clients).
-3. Sync with deduplication, pending → posted, webhooks (signature-verified, idempotent), reconnect and revoke.
+1. Provider port and mock adapter; Plaid sandbox link/exchange with encrypted access tokens (never sent to clients).
+2. Sync with deduplication, pending → posted, webhooks (signature-verified, idempotent), reconnect and revoke.
