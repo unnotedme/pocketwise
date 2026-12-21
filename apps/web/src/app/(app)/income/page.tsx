@@ -1,6 +1,6 @@
 'use client';
 
-import { INCOME_TYPE_LABELS, addDays, describeSchedule, relativeDay, type IncomeOccurrence, type IncomeSource } from '@pocketwise/types';
+import { INCOME_TYPE_LABELS, addDays, describeSchedule, relativeDay, relativeDayInSentence, type IncomeOccurrence, type IncomeSource } from '@pocketwise/types';
 import { Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Amount } from '@/components/finance/amount';
@@ -50,7 +50,7 @@ export default function IncomePage() {
     setPaying({
       kind: 'income',
       title: `Confirm ${o.sourceName}`,
-      description: `Expected ${relativeDay(o.expectedDate, today, locale).toLowerCase()}. Change the amount if it was different.`,
+      description: `Expected ${relativeDayInSentence(o.expectedDate, today, locale)}. Change the amount if it was different.`,
       defaultAmount: o.expectedAmount,
       accountId: o.accountId,
       submit: (v) => api.income.receive(o.id, { amount: v.amount, receivedOn: v.date, accountId: v.accountId, recordTransaction: v.recordTransaction }),
@@ -92,7 +92,7 @@ export default function IncomePage() {
                   </div>
                   <p className="text-sm text-text-secondary">
                     {relativeDay(o.expectedDate, today, locale)}
-                    {o.status === 'RECEIVED' && o.receivedOn ? ` · received ${relativeDay(o.receivedOn, today, locale).toLowerCase()}` : ''}
+                    {o.status === 'RECEIVED' && o.receivedOn ? ` · received ${relativeDayInSentence(o.receivedOn, today, locale)}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
