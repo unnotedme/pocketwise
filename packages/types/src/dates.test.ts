@@ -68,3 +68,13 @@ describe('relativeTime', () => {
     expect(relativeTime('2026-12-18T12:00:00Z', now)).toBe('2 days ago');
   });
 });
+
+describe('report months', () => {
+  it('labels and steps back across years', async () => {
+    const { monthLabel, previousMonth } = await import('./reports');
+    expect(monthLabel('2026-12')).toBe('Dec');
+    expect(monthLabel('2026-01', 'en-CA', true)).toBe('Jan 2026');
+    expect(previousMonth('2026-01')).toBe('2025-12');
+    expect(previousMonth('2026-12')).toBe('2026-11');
+  });
+});

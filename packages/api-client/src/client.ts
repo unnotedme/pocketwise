@@ -44,6 +44,7 @@ import type {
   BankStatus,
   BankSyncResult,
   NotificationPage,
+  Report,
   NotificationPreferences,
   NotificationPreferencesRequest,
   PushSubscriptionRequest,
@@ -329,6 +330,8 @@ export function createApiClient(options: ApiClientOptions) {
       unsubscribe: (kind: 'FCM' | 'WEB_PUSH', token: string) =>
         raw<void>('DELETE', '/push-subscriptions', { body: { kind, token } }),
     },
+    /** month "YYYY-MM" (default: this month), months 1–24 (default 6). */
+    reports: (params: { month?: string; months?: number } = {}) => raw<Report>('GET', `/reports${query(params)}`),
     dashboard: () => raw<Dashboard>('GET', '/dashboard'),
     calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),
     meta: {

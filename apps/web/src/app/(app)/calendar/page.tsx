@@ -111,7 +111,7 @@ export default function CalendarPage() {
                         className={cn(
                           'flex h-16 w-full flex-col items-start gap-1 rounded-md border p-1.5 text-left sm:h-24',
                           selected === day ? 'border-primary bg-primary-light/40' : 'border-transparent hover:bg-background',
-                          !inMonth && 'opacity-50',
+                          !inMonth && 'text-text-secondary',
                         )}
                       >
                         <span className={cn('flex h-6 w-6 items-center justify-center rounded-full text-sm', day === today && 'bg-primary font-semibold text-primary-foreground')}>

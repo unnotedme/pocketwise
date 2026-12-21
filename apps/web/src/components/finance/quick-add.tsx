@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { quickAddSchema, type QuickAddInput } from '@pocketwise/validation';
 import { Plus } from 'lucide-react';
@@ -81,7 +82,7 @@ export function QuickAddButton({ className }: { className?: string }) {
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button size="sm" className={className}>
+          <Button size="sm" className={cn('whitespace-nowrap', className)}>
             <Plus className="h-4 w-4" aria-hidden />
             Add expense
           </Button>

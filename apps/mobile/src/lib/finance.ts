@@ -14,6 +14,9 @@ export const financeKeys = {
   agenda: (from: string, to: string) => ['finance', 'calendar', from, to] as const,
   household: ['finance', 'household'] as const,
   householdSummary: ['finance', 'household', 'summary'] as const,
+  budgets: ['finance', 'budgets'] as const,
+  goals: ['finance', 'goals'] as const,
+  reports: (month: string, months: number) => ['finance', 'reports', month, months] as const,
   bankStatus: ['finance', 'bank', 'status'] as const,
   bankConnections: ['finance', 'bank', 'connections'] as const,
 };
@@ -34,6 +37,11 @@ export function useAgenda(today: LocalDate, days = 30) {
   const to = addDays(today, days);
   return useQuery({ queryKey: financeKeys.agenda(from, to), queryFn: () => api.calendar(from, to) });
 }
+
+export const useBudgets = () => useQuery({ queryKey: financeKeys.budgets, queryFn: () => api.budgets.list() });
+export const useGoals = () => useQuery({ queryKey: financeKeys.goals, queryFn: () => api.goals.list() });
+export const useReport = (month: string, months: number) =>
+  useQuery({ queryKey: financeKeys.reports(month, months), queryFn: () => api.reports({ month, months }) });
 
 export const useBankStatus = () =>
   useQuery({ queryKey: financeKeys.bankStatus, queryFn: () => api.bank.status(), staleTime: 60_000 });

@@ -160,6 +160,7 @@ describe('notifications client', () => {
     await api.notifications.markAllRead();
     await api.notifications.subscribe({ kind: 'FCM', token: 't1', platform: 'IOS' });
     await api.notifications.unsubscribe('FCM', 't1');
+    await api.reports({ month: '2026-11', months: 12 });
     const calls = fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.body ?? null]);
     expect(calls).toEqual([
       ['GET', '/api/v1/notifications', null],
@@ -168,6 +169,7 @@ describe('notifications client', () => {
       ['POST', '/api/v1/notifications/read-all', null],
       ['POST', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1","platform":"IOS"}'],
       ['DELETE', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1"}'],
+      ['GET', '/api/v1/reports?month=2026-11&months=12', null],
     ]);
   });
 });

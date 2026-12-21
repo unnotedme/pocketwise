@@ -5,3 +5,4 @@ export * from './money';
 export * from './household';
 export * from './bank';
 export * from './notifications';
+export * from './reports';

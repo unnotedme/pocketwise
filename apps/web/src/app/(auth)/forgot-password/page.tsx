@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
           <Alert tone="success" title="Check your inbox">
             If an account exists for that email, we&apos;ve sent a link to reset your password. It&apos;s valid for one hour.
           </Alert>
-          <Link href="/login" className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline">Back to sign in</Link>
+          <Link href="/login" className="text-center text-sm font-medium text-primary underline underline-offset-4 hover:decoration-2">Back to sign in</Link>
         </div>
       ) : (
         <>
@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
               <Input type="email" autoComplete="email" {...register('email')} />
             </Field>
             <Button type="submit" size="lg" loading={isSubmitting}>Send reset link</Button>
-            <Link href="/login" className="text-center text-sm text-primary underline-offset-4 hover:underline">Back to sign in</Link>
+            <Link href="/login" className="text-center text-sm text-primary underline underline-offset-4 hover:decoration-2">Back to sign in</Link>
           </form>
         </>
       )}

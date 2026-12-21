@@ -1,0 +1,22 @@
+# Maestro flow: sign in, check Plan, Reports and Accounts. NOT yet run in this repo (Maestro isn't installed here).
+# Run against a dev build with a local test user:
+#   maestro test -e E2E_EMAIL=<test user> -e E2E_PASSWORD=<test password> apps/mobile/.maestro
+appId: com.pocketwise.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "Email"
+- inputText: ${E2E_EMAIL}
+- tapOn: "Password"
+- inputText: ${E2E_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Home"
+- tapOn: "Plan"
+- assertVisible: "Budgets this month"
+- assertVisible: "Savings goals"
+- tapOn: "Reports"
+- assertVisible: "Income and spending"
+- assertVisible: "Personal and shared"
+- back
+- tapOn: "Accounts"
+- assertVisible: "Add an account"

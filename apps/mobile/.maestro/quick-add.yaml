@@ -1,0 +1,11 @@
+# Maestro flow: add an expense from the Add tab. NOT yet run in this repo (Maestro isn't installed here).
+appId: com.pocketwise.app
+---
+- launchApp
+- tapOn: "Add"
+- tapOn: "Amount"
+- inputText: "12.50"
+- tapOn: "What for?"
+- inputText: "Coffee"
+- tapOn: "Add expense"
+- assertVisible: ".*Coffee.*"

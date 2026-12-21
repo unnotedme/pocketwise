@@ -82,7 +82,7 @@ export default function NotificationsPage() {
             { value: 'unread' as const, label: data ? `Unread (${data.unreadCount})` : 'Unread' },
           ]}
         />
-        <Link href="/settings#notifications" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+        <Link href="/settings#notifications" className="text-sm font-medium text-primary underline underline-offset-4 hover:decoration-2">
           Choose which reminders you get
         </Link>
       </div>
