@@ -29,6 +29,17 @@ import type {
   RegisterRequest,
   UpdateProfileRequest,
   User,
+  Budget,
+  BudgetRequest,
+  ContributionRequest,
+  ContributionResult,
+  ContributionToGoalRequest,
+  GoalRequest,
+  HouseholdRole,
+  HouseholdSummary,
+  MyHousehold,
+  RecordScope,
+  SavingsGoal,
 } from '@pocketwise/types';
 import { ApiError } from './errors';
 
@@ -229,14 +240,14 @@ export function createApiClient(options: ApiClientOptions) {
       reset: (id: string) => raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/reset`),
     },
     bills: {
-      list: () => raw<Bill[]>('GET', '/bills'),
+      list: (scope: RecordScope = 'MINE') => raw<Bill[]>('GET', `/bills${query({ scope })}`),
       create: (body: BillRequest) => raw<Bill>('POST', '/bills', { body }),
       update: (id: string, body: BillRequest) => raw<Bill>('PUT', `/bills/${id}`, { body }),
       cancel: (id: string) => raw<Bill>('POST', `/bills/${id}/cancel`),
       reactivate: (id: string) => raw<Bill>('POST', `/bills/${id}/reactivate`),
       remove: (id: string) => raw<void>('DELETE', `/bills/${id}`),
-      occurrences: (from: LocalDate, to: LocalDate) =>
-        raw<BillOccurrence[]>('GET', `/bill-occurrences${query({ from, to })}`),
+      occurrences: (from: LocalDate, to: LocalDate, scope: RecordScope = 'MINE') =>
+        raw<BillOccurrence[]>('GET', `/bill-occurrences${query({ from, to, scope })}`),
       changeAmount: (id: string, amount: string) =>
         raw<BillOccurrence>('PATCH', `/bill-occurrences/${id}`, { body: { amount } }),
       pay: (id: string, body: PayBillRequest = {}) =>
@@ -244,6 +255,39 @@ export function createApiClient(options: ApiClientOptions) {
       undoPayment: (paymentId: string) => raw<BillOccurrence>('DELETE', `/bill-payments/${paymentId}`),
       skip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/skip`),
       unskip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/unskip`),
+    },
+    household: {
+      mine: () => raw<MyHousehold>('GET', '/household'),
+      create: (name: string) => raw<MyHousehold>('POST', '/household', { body: { name } }),
+      rename: (name: string) => raw<MyHousehold>('PATCH', '/household', { body: { name } }),
+      dissolve: () => raw<MyHousehold>('DELETE', '/household'),
+      leave: () => raw<MyHousehold>('POST', '/household/leave'),
+      invite: (email: string) => raw<MyHousehold>('POST', '/household/invitations', { body: { email } }),
+      revokeInvitation: (id: string) => raw<MyHousehold>('DELETE', `/household/invitations/${id}`),
+      accept: (id: string) => raw<MyHousehold>('POST', `/household-invitations/${id}/accept`),
+      decline: (id: string) => raw<MyHousehold>('POST', `/household-invitations/${id}/decline`),
+      removeMember: (userId: string) => raw<MyHousehold>('DELETE', `/household/members/${userId}`),
+      setRole: (userId: string, role: HouseholdRole) =>
+        raw<MyHousehold>('PUT', `/household/members/${userId}/role`, { body: { role } }),
+      summary: () => raw<HouseholdSummary>('GET', '/household/summary'),
+      contributions: (body: ContributionRequest) =>
+        raw<ContributionResult>('POST', '/household/contributions', { body }),
+    },
+    budgets: {
+      /** month: YYYY-MM, default this month. */
+      list: (month?: string) => raw<Budget[]>('GET', `/budgets${query({ month })}`),
+      create: (body: BudgetRequest) => raw<Budget>('POST', '/budgets', { body }),
+      update: (id: string, body: BudgetRequest) => raw<Budget>('PUT', `/budgets/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/budgets/${id}`),
+    },
+    goals: {
+      list: () => raw<SavingsGoal[]>('GET', '/savings-goals'),
+      create: (body: GoalRequest) => raw<SavingsGoal>('POST', '/savings-goals', { body }),
+      update: (id: string, body: GoalRequest) => raw<SavingsGoal>('PUT', `/savings-goals/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/savings-goals/${id}`),
+      contribute: (id: string, body: ContributionToGoalRequest) =>
+        raw<SavingsGoal>('POST', `/savings-goals/${id}/contributions`, { body }),
+      removeContribution: (id: string) => raw<SavingsGoal>('DELETE', `/savings-contributions/${id}`),
     },
     dashboard: () => raw<Dashboard>('GET', '/dashboard'),
     calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),

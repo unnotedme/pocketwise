@@ -1,5 +1,9 @@
-/** Wire types for Milestone 2 (personal budgeting). Mirrors the Java DTOs. Amounts are decimal strings. */
+/** Wire types for personal budgeting (Milestone 2). Mirrors the Java DTOs. Amounts are decimal strings. */
 import type { Instant, LocalDate, UUID } from './api';
+
+/** PRIVATE: only you. SHARED: read-only to the other members of your household. */
+export type Ownership = 'PRIVATE' | 'SHARED';
+export type RecordScope = 'MINE' | 'HOUSEHOLD';
 
 export const CATEGORY_KINDS = ['EXPENSE', 'INCOME'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
@@ -135,6 +139,14 @@ export interface Transaction {
   notes: string | null;
   link: TransactionLink | null;
   createdAt: Instant;
+  ownership: Ownership;
+  ownerUserId: UUID;
+  /** Set for shared transactions. */
+  ownerName: string | null;
+  /** Lets other members label a category that is custom to the owner. */
+  categoryName: string | null;
+  /** False for another member's shared transaction (read-only; account details withheld). */
+  editable: boolean;
 }
 
 export interface TransactionRequest {
@@ -149,9 +161,13 @@ export interface TransactionRequest {
   paymentMethod?: PaymentMethod | null;
   status?: TransactionStatus;
   notes?: string | null;
+  /** Omit to keep the current sharing (PRIVATE for new records). */
+  ownership?: Ownership;
 }
 
 export interface TransactionFilter {
+  /** MINE (default): everything you entered. HOUSEHOLD: every member's shared transactions. */
+  scope?: RecordScope;
   from?: LocalDate;
   to?: LocalDate;
   accountId?: UUID;
@@ -221,6 +237,7 @@ export interface IncomeSource {
   active: boolean;
   notes: string | null;
   nextExpectedDate: LocalDate | null;
+  ownership: Ownership;
 }
 
 export interface IncomeSourceRequest {
@@ -234,6 +251,7 @@ export interface IncomeSourceRequest {
   schedule: Schedule;
   active?: boolean;
   notes?: string | null;
+  ownership?: Ownership;
 }
 
 export type IncomeOccurrenceStatus = 'EXPECTED' | 'RECEIVED' | 'MISSED';
@@ -277,6 +295,11 @@ export interface Bill {
   status: BillStatus;
   notes: string | null;
   nextDueDate: LocalDate | null;
+  ownership: Ownership;
+  ownerUserId: UUID;
+  /** Who is expected to pay: the owner unless a member is assigned. */
+  responsibleUserId: UUID;
+  editable: boolean;
 }
 
 export interface BillRequest {
@@ -289,6 +312,9 @@ export interface BillRequest {
   autopay?: boolean;
   reminderDaysBefore?: number;
   notes?: string | null;
+  ownership?: Ownership;
+  /** Shared bills only; null/omitted means you. */
+  responsibleUserId?: UUID | null;
 }
 
 export type BillOccurrenceStatus = 'UPCOMING' | 'DUE' | 'OVERDUE' | 'PAID' | 'SKIPPED';
@@ -298,6 +324,7 @@ export interface BillPayment {
   amount: string;
   paidOn: LocalDate;
   transactionId: UUID | null;
+  paidByUserId: UUID;
 }
 
 export interface BillOccurrence {
@@ -314,6 +341,11 @@ export interface BillOccurrence {
   categoryId: UUID | null;
   accountId: UUID | null;
   payments: BillPayment[];
+  ownership: Ownership;
+  ownerUserId: UUID;
+  responsibleUserId: UUID;
+  /** The viewer owns the bill (may change the amount or skip). Any member may pay a shared bill. */
+  editable: boolean;
 }
 
 export interface PayBillRequest {

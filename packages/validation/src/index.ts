@@ -253,6 +253,48 @@ export const paymentSchema = z.object({
 });
 export type PaymentInput = z.input<typeof paymentSchema>;
 
+// ---- Milestone 3: households, budgets, goals -----------------------------------------------
+
+export const ownershipSchema = z.enum(['PRIVATE', 'SHARED']);
+
+export const householdNameSchema = z.object({
+  name: z.string().trim().min(1, 'Name your household').max(80, 'Keep it under 80 characters'),
+});
+export type HouseholdNameInput = z.input<typeof householdNameSchema>;
+
+export const inviteSchema = z.object({ email: emailSchema });
+export type InviteInput = z.input<typeof inviteSchema>;
+
+export const budgetSchema = z.object({
+  scope: z.enum(['PERSONAL', 'HOUSEHOLD']),
+  categoryId: optionalId,
+  amount: amountInputSchema,
+  warnAtPercent: z.coerce.number().int().min(1, 'Use 1 to 100').max(100, 'Use 1 to 100'),
+});
+export type BudgetInput = z.input<typeof budgetSchema>;
+
+/** Optional positive amount: "" means not set. */
+const optionalAmount = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+  amountInputSchema.optional(),
+);
+
+export const goalSchema = z.object({
+  scope: z.enum(['PERSONAL', 'HOUSEHOLD']),
+  name: z.string().trim().min(1, 'Name this goal').max(80, 'Keep it under 80 characters'),
+  targetAmount: amountInputSchema,
+  targetDate: z.preprocess((v) => (v === '' ? undefined : v), isoDate.optional()),
+  plannedMonthlyContribution: optionalAmount,
+});
+export type GoalInput = z.input<typeof goalSchema>;
+
+export const goalContributionSchema = z.object({
+  amount: amountInputSchema,
+  withdrawal: z.boolean(),
+  note: optionalText(200, 'Keep it under 200 characters'),
+});
+export type GoalContributionInput = z.input<typeof goalContributionSchema>;
+
 /** Flattens a ZodError into { field: firstMessage }. Handy for React Native forms and tests. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
