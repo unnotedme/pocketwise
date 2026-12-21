@@ -70,9 +70,9 @@ public class UserController {
     }
 
     @DeleteMapping
-    @Operation(summary = "Delete the account (requires password)")
+    @Operation(summary = "Delete the account (password, or DELETE for accounts without one)")
     public ResponseEntity<Void> delete(@Valid @RequestBody DeleteAccountRequest body, HttpServletRequest request) {
-        accountService.deleteAccount(CurrentUser.id(), body.password(), ClientInfo.ip(request));
+        accountService.deleteAccount(CurrentUser.id(), body.password(), body.confirmation(), ClientInfo.ip(request));
         return ResponseEntity.noContent().build();
     }
 

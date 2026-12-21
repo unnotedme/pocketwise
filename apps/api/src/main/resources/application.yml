@@ -80,6 +80,12 @@ pocketwise:
       public-key: ${WEB_PUSH_VAPID_PUBLIC_KEY:}
       private-key: ${WEB_PUSH_VAPID_PRIVATE_KEY:}
       subject: ${WEB_PUSH_VAPID_SUBJECT:}
+  social-auth:
+    # Comma-separated client IDs; the first is the one the web page uses. Empty: that sign-in button is hidden.
+    google:
+      client-ids: ${GOOGLE_CLIENT_IDS:}
+    apple:
+      client-ids: ${APPLE_CLIENT_IDS:}
   bank:
     # none (bank linking off) | mock (development only) | plaid
     provider: ${POCKETWISE_BANK_PROVIDER:none}
