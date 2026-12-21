@@ -100,6 +100,7 @@ export interface MemberContribution {
   userId: UUID;
   displayName: string;
   amount: string;
+  /** Formatted with its sign, e.g. "60%" or "77.78%". */
   percent: string;
   basisAmount: string | null;
   explanation: string;

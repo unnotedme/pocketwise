@@ -63,8 +63,8 @@ describe('ContributionCalculator', () => {
       totalSource: 'The amount you entered',
       basis: 'NET',
       members: [
-        { userId: 'u1', displayName: 'Alex', amount: '1500.00', percent: '75', basisAmount: '3000.00', explanation: '$3,000.00 of $4,000.00 income' },
-        { userId: 'u2', displayName: 'Blair', amount: '500.00', percent: '25', basisAmount: '1000.00', explanation: '$1,000.00 of $4,000.00 income' },
+        { userId: 'u1', displayName: 'Alex', amount: '1500.00', percent: '75%', basisAmount: '3000.00', explanation: '$3,000.00 of $4,000.00 income' },
+        { userId: 'u2', displayName: 'Blair', amount: '500.00', percent: '25%', basisAmount: '1000.00', explanation: '$1,000.00 of $4,000.00 income' },
       ],
       steps: ['Combined take-home income: $4,000.00'],
       notes: [],

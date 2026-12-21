@@ -136,7 +136,7 @@ export function ContributionCalculator({
               <li key={m.userId} className="rounded-md border border-border p-4">
                 <p className="text-sm text-text-secondary">{m.displayName}</p>
                 <p className="text-2xl font-semibold tabular-nums">{money(m.amount, result.currency)}</p>
-                <p className="text-sm">{m.percent}% · {m.explanation}</p>
+                <p className="text-sm">{m.explanation}</p>
               </li>
             ))}
           </ul>

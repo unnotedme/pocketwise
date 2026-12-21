@@ -226,7 +226,7 @@ function QuickSplit({ s }: { s: HouseholdSummary }) {
             <View key={m.userId} style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Text style={text.body}>{m.displayName}</Text>
-                <Text style={text.muted}>{m.percent}% · {m.explanation}</Text>
+                <Text style={text.muted}>{m.explanation}</Text>
               </View>
               <Text style={text.heading}>{money(m.amount, result.currency)}</Text>
             </View>
