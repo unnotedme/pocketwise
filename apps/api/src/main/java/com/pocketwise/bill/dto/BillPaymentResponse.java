@@ -5,8 +5,10 @@ import com.pocketwise.common.money.MoneyMath;
 import java.time.LocalDate;
 import java.util.UUID;
 
-public record BillPaymentResponse(UUID id, String amount, LocalDate paidOn, UUID transactionId) {
+/** {@code paidByUserId}: who recorded the payment (any member may pay a shared bill). */
+public record BillPaymentResponse(UUID id, String amount, LocalDate paidOn, UUID transactionId, UUID paidByUserId) {
     public static BillPaymentResponse from(BillPayment p) {
-        return new BillPaymentResponse(p.getId(), MoneyMath.format(p.getAmount()), p.getPaidOn(), p.getTransactionId());
+        return new BillPaymentResponse(p.getId(), MoneyMath.format(p.getAmount()), p.getPaidOn(), p.getTransactionId(),
+                p.getOwnerUserId());
     }
 }

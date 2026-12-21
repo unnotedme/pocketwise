@@ -32,7 +32,8 @@ public record DashboardResponse(
     /**
      * {@code amount = includedBalance − billsDue − plannedSavings}. Null when no account counts toward it.
      * Bills counted: unpaid amounts due on or before {@code billsThrough} (overdue included). Expected
-     * income is never added.
+     * income is never added. {@code plannedSavings}: what's still planned this month for your personal
+     * savings goals. Shared bills count only for the member responsible for paying them.
      */
     public record AvailableToSpend(String amount, String includedBalance, String billsDue, String overdueBills,
             String plannedSavings, int billCount, LocalDate billsThrough, Basis basis, NextPayday nextPayday) {}

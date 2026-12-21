@@ -1,6 +1,7 @@
 package com.pocketwise.bill.entity;
 
 import com.pocketwise.common.money.MoneyMath;
+import com.pocketwise.common.ownership.Ownership;
 import com.pocketwise.common.persistence.BaseEntity;
 import com.pocketwise.recurrence.RecurrenceColumns;
 import com.pocketwise.recurrence.RecurrenceRule;
@@ -51,6 +52,18 @@ public class Bill extends BaseEntity {
 
     @Column(length = 1000)
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Ownership ownership = Ownership.PRIVATE;
+
+    /** Set exactly when SHARED; always the owner's own household (resolved server-side). */
+    @Column(name = "household_id")
+    private UUID householdId;
+
+    /** Who is expected to pay a shared bill; null means the bill's owner. */
+    @Column(name = "responsible_user_id")
+    private UUID responsibleUserId;
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
@@ -124,5 +137,36 @@ public class Bill extends BaseEntity {
 
     public String getNotes() {
         return notes;
+    }
+
+    /** {@code householdId} must come from {@code HouseholdAccess.householdForSharing}. */
+    public void share(Ownership ownership, UUID householdId) {
+        this.ownership = ownership;
+        this.householdId = ownership == Ownership.SHARED ? householdId : null;
+    }
+
+    public Ownership getOwnership() {
+        return ownership;
+    }
+
+    public UUID getHouseholdId() {
+        return householdId;
+    }
+
+    public void assignResponsible(UUID userId) {
+        this.responsibleUserId = getOwnership() == Ownership.SHARED ? userId : null;
+    }
+
+    public UUID getResponsibleUserId() {
+        return responsibleUserId;
+    }
+
+    /** The person expected to pay: the assigned member, or the owner. */
+    public UUID effectiveResponsible() {
+        return responsibleUserId != null ? responsibleUserId : getOwnerUserId();
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
     }
 }

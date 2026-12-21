@@ -1,6 +1,7 @@
 package com.pocketwise.transaction.entity;
 
 import com.pocketwise.common.money.MoneyMath;
+import com.pocketwise.common.ownership.Ownership;
 import com.pocketwise.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -58,6 +59,14 @@ public class Transaction extends BaseEntity {
 
     @Column(length = 1000)
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Ownership ownership = Ownership.PRIVATE;
+
+    /** Set exactly when SHARED; always the owner's own household (resolved server-side). */
+    @Column(name = "household_id")
+    private UUID householdId;
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
@@ -144,5 +153,19 @@ public class Transaction extends BaseEntity {
 
     public String getNotes() {
         return notes;
+    }
+
+    /** {@code householdId} must come from {@code HouseholdAccess.householdForSharing}. */
+    public void share(Ownership ownership, UUID householdId) {
+        this.ownership = ownership;
+        this.householdId = ownership == Ownership.SHARED ? householdId : null;
+    }
+
+    public Ownership getOwnership() {
+        return ownership;
+    }
+
+    public UUID getHouseholdId() {
+        return householdId;
     }
 }

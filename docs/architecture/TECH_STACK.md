@@ -78,3 +78,27 @@ currencies are excluded and flagged.
 The link is enforced both ways: deleting the transaction undoes the payment (synchronous domain event inside the
 same DB transaction), and a linked transaction's amount/direction can't be edited separately. Users can opt out
 ("I already recorded it") to avoid double counting.
+
+**D13 — Records belong to people; plans can belong to a household.** Transactions, bills and income sources always
+have one owner and are `PRIVATE` or `SHARED` with the owner's household. Shared records are read-only to other members
+and hide account details. Budgets and savings goals are owned by a person *or* a household, and any member can edit a
+household plan. The household for sharing is always resolved from the caller's membership on the server.
+
+**D14 — Leaving is clean.** When a member leaves, is removed or deletes their account, their shared records become
+private again and shared bills they were responsible for revert to the owner. The longest-standing member is promoted
+if no owner remains; the last member leaving closes the household (soft delete, invitations revoked, plans archived).
+
+**D15 — Invitations without tokens.** An invite is bound to an email address and accepted by the signed-in user whose
+*verified* email matches (PRD A4). The email only links to the household page, so a forwarded email grants nothing.
+
+**D16 — Anyone can pay a shared bill; one person is responsible.** Payments belong to whoever paid them (their account,
+their transaction, shared). `responsible_user_id` decides whose available-to-spend sets the bill aside, so shared bills
+are never subtracted twice. Only the bill's owner can change its amount or skip it.
+
+**D17 — Household budgets track shared spending in default categories.** Custom categories are personal, so a
+household budget may only use system categories, and it counts members' shared debits minus shared refunds.
+
+**D18 — Planned savings and a stateless calculator.** Available-to-spend subtracts, per personal goal, what's left of
+this month's planned contribution (capped at what the goal still needs). Household goals aren't subtracted from anyone.
+The contribution calculator stores nothing: it shows the split with its arithmetic, and couples agree on it themselves.
+

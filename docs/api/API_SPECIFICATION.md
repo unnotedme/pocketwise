@@ -124,19 +124,72 @@ dayOfMonth? (1–31, 31 = last day), secondDayOfMonth?, endDate?}`. `IRREGULAR` 
 
 **Available to spend** = balance of non-archived accounts marked "include" (default currency only)
 − unpaid remaining amounts of bills due on or before `billsThrough` (overdue bills from the last 90 days included)
-− planned savings (0 until phase 3). `billsThrough` is the day before the next expected payday, else month end.
+− planned savings (what's left of this month's plan for your personal savings goals). `billsThrough` is the day before the next expected payday, else month end.
 Expected income is never added. `amount` is `null` when no account counts toward it.
+
+## Implemented — Phase 3 (household & budgets)
+
+All under `/api/v1`, authenticated. A member who can see a record but may not change it gets **403**; anyone who
+can't see it gets **404**, so record ids never leak across households.
+
+### Sharing on phase 2 records
+- Transactions, bills and income sources accept and return `ownership`: `PRIVATE` (default) or `SHARED`. Omitting
+  it on update keeps the current value. Sharing needs a household (`400`); the household is always taken from the
+  caller's membership, never from the request. Transfers can't be shared.
+- Responses add `ownerUserId`, and for viewers other than the owner `editable: false`; account ids, payment method
+  and bill/payday links are withheld from them. Transactions add `ownerName` and `categoryName`.
+- `GET /transactions?scope=MINE|HOUSEHOLD`, `GET /bills?scope=`, `GET /bill-occurrences?scope=`: `MINE` (default) is
+  what you own, plus (for bill occurrences) shared bills you're responsible for; `HOUSEHOLD` is everything shared in
+  your household.
+- Bills: `responsibleUserId` (shared bills only, must be an active member; defaults to the owner). Any member may
+  `POST /bill-occurrences/{id}/payments`; the payment's transaction belongs to the payer and is shared. Only the
+  payer can undo a payment; only the owner can skip, change the amount or edit the bill. Payments return `paidByUserId`.
+
+### Household
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/household` | `{ household \| null, invitations, emailVerified }`; invitations listed only for a verified email |
+| POST | `/household` | `{ name }`; needs a verified email and no current household (`409`) |
+| PATCH / DELETE | `/household` | Rename / close for everyone (owners only) |
+| POST | `/household/leave` | Shared records become private; last owner leaving promotes the longest-standing member |
+| POST | `/household/invitations` | `{ email }` (owners). Max 8 members incl. pending invites. Re-inviting keeps an open invite |
+| DELETE | `/household/invitations/{id}` | Revoke |
+| POST | `/household-invitations/{id}/accept` \| `/decline` | Only the invitee (matched on verified email). Expire after 14 days |
+| DELETE | `/household/members/{userId}` | Owners |
+| PUT | `/household/members/{userId}/role` | `{ role: OWNER\|MEMBER }`; at least one owner must remain |
+| GET | `/household/summary` | Shared spending (debits − refunds) by member, shared bills (monthly equivalent, this month, paid), each member's shared income, upcoming shared bills, household budgets and goals, recent shared transactions |
+| POST | `/household/contributions` | Stateless calculator, see below |
+
+Every change returns the new `GET /household` body. Invitation emails contain no token: they link to the
+household page, where the signed-in invitee accepts.
+
+**Contribution calculator.** `{ method: EQUAL|INCOME|PERCENT|FIXED, total?, basis?: NET|GROSS, shares?: [{userId, value}] }`.
+`total` defaults to the monthly cost of active shared bills. `INCOME` splits by the monthly equivalent of each member's
+*shared* income sources of that basis (members with none get 0 and a note). `PERCENT` values must total 100; `FIXED`
+values are the amounts. Cents are allocated by the largest-remainder method so shares always add up to the total.
+The response lists each member's `amount`, `percent` (formatted, e.g. `"60%"`), `explanation`, plus `steps` and `notes`.
+
+### Budgets
+`GET /budgets?month=YYYY-MM` (default this month), `POST /budgets`, `PUT /budgets/{id}`, `DELETE /budgets/{id}` (archives).
+Body `{ scope?: PERSONAL|HOUSEHOLD, categoryId?, amount, warnAtPercent? (default 80) }`; no category means all spending.
+One active budget per scope and category (`409`). Household budgets may use only default (system) categories and
+count members' **shared** spending; personal budgets count all of your own spending. Each budget returns `spent`,
+`remaining`, `percentUsed`, `state` (`ON_TRACK` / `NEARING` at `warnAtPercent` / `OVER`) and a calm `summary`
+("You've used 92% of this budget. $8.00 left.").
+
+### Savings goals
+`GET /savings-goals`, `POST /savings-goals`, `PUT /savings-goals/{id}`, `DELETE /savings-goals/{id}` (archives),
+`POST /savings-goals/{id}/contributions` (`{ amount (negative = withdrawal), contributedOn?, note? }`; can't withdraw
+more than is saved), `DELETE /savings-contributions/{id}` (only whoever recorded it). Any member can contribute to
+a household goal. Goals return `savedAmount`, `remainingAmount`, `percentComplete`, `contributedThisMonth`,
+`suggestedMonthly` (to reach the target by its date) and recent contributions.
+Recording a contribution doesn't move money; it's a record of what you set aside.
 
 ## Planned endpoints
 
 | Area | Endpoints |
 | --- | --- |
-| Dashboard | `?scope=personal|household` (phase 3) |
-| Transactions | `ownership`, `source`, `status` filters (phase 3/4) |
-| Households | `POST /households`, `GET/PATCH /households/{id}`, `DELETE /households/{id}/members/{userId}`, `POST /households/{id}/leave`, `GET/PUT /households/{id}/contribution-rule`, `GET /households/{id}/contributions?month=` |
-| Invitations | `POST /households/{id}/invitations`, `GET /invitations/mine`, `POST /invitations/{token}/accept|decline`, `DELETE /households/{id}/invitations/{invId}` |
-| Budgets | `GET/POST /budgets`, `GET/PATCH/DELETE /budgets/{id}`, `GET /budgets/{id}/progress` |
-| Savings goals | `GET/POST /savings-goals`, `PATCH/DELETE /savings-goals/{id}` |
+| Transactions | `source`, `status` filters (phase 4) |
 | Calendar | `scope=` parameter, `GET /calendar/upcoming?limit=` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `GET/PUT /notification-preferences`, `POST /push-tokens` |
 | Bank | `POST /bank/link-token`, `POST /bank/connections` (public token exchange), `GET /bank/connections`, `POST /bank/connections/{id}/sync`, `POST /bank/connections/{id}/reconnect`, `DELETE /bank/connections/{id}` |

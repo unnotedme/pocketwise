@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { INCOME_TYPES, INCOME_TYPE_LABELS, type IncomeSource } from '@pocketwise/types';
+import { INCOME_TYPES, INCOME_TYPE_LABELS, type IncomeSource, type Ownership } from '@pocketwise/types';
 import { incomeSourceSchema, type IncomeSourceInput } from '@pocketwise/validation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
 import { useToday } from '@/lib/format';
 import { useAccounts, useCategories, useInvalidateFinance } from '@/lib/queries';
+import { ShareCheckbox } from '@/components/household/share-fields';
 import { AccountSelect, CategorySelect } from './pickers';
 import { ScheduleFields, toSchedulePayload } from './schedule-fields';
 import { useDefaultAccount, useSyncSelectsWithOptions } from './use-default-account';
@@ -34,6 +35,7 @@ export function IncomeForm({
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const [formError, setFormError] = useState<string | null>(null);
+  const [ownership, setOwnership] = useState<Ownership>(source?.ownership ?? 'PRIVATE');
   const form = useForm<IncomeSourceInput>({
     resolver: zodResolver(incomeSourceSchema),
     defaultValues: {
@@ -74,6 +76,7 @@ export function IncomeForm({
           schedule: toSchedulePayload(v.schedule),
           active: source?.active ?? true,
           notes: v.notes || null,
+          ownership,
         };
         try {
           const saved = source ? await api.income.update(source.id, body) : await api.income.create(body);
@@ -119,6 +122,12 @@ export function IncomeForm({
           <CategorySelect categories={categories} kinds={['INCOME']} current={source?.categoryId} {...register('categoryId')} />
         </Field>
       </div>
+      <ShareCheckbox
+        ownership={ownership}
+        onChange={setOwnership}
+        noun="income source"
+        hint="Lets your household split shared costs in proportion to income. Members see its name and amount, never your accounts or transactions."
+      />
       <p className="text-sm text-text-secondary">
         Expected paydays are never counted as money you have. You confirm each one when it arrives.
       </p>

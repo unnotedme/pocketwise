@@ -28,9 +28,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/bills', label: 'Bills', icon: Receipt, summary: 'Recurring bills, due dates and payments.' },
   { href: '/calendar', label: 'Calendar', icon: CalendarDays, summary: 'Paydays, bill due dates and daily spending on one calendar.' },
   { href: '/accounts', label: 'Accounts', icon: Landmark, summary: 'Your accounts and their balances.' },
-  { href: '/household', label: 'Household', icon: Users, phase: 3, summary: 'Invite a partner, share bills and budgets, and split costs fairly — private spending stays private.' },
-  { href: '/budgets', label: 'Budgets & Reports', icon: Home, phase: 3, summary: 'Monthly and category budgets with clear, judgment-free progress, personal and shared.' },
-  { href: '/savings', label: 'Savings Goals', icon: PiggyBank, phase: 3, summary: 'Set goals and see how monthly contributions add up. Planned contributions will also reduce available-to-spend.' },
+  { href: '/household', label: 'Household', icon: Users, summary: 'Invite a partner, share bills and budgets, and split costs fairly — private spending stays private.' },
+  { href: '/budgets', label: 'Budgets', icon: Home, summary: 'Monthly and category budgets with clear, judgment-free progress, personal and shared.' },
+  { href: '/savings', label: 'Savings Goals', icon: PiggyBank, summary: 'Set goals and see how monthly contributions add up. Planned contributions reduce available-to-spend.' },
   { href: '/settings', label: 'Settings', icon: Settings, summary: 'Profile, preferences, security and privacy.' },
 ];
 

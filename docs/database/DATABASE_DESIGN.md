@@ -12,7 +12,7 @@ PostgreSQL 17 · Flyway migrations in `apps/api/src/main/resources/db/migration`
 - Money: `NUMERIC(19,2)` + `currency VARCHAR(3)` (ISO-4217, `CHECK (currency ~ '^[A-Z]{3}$')`).
 - Enums: `VARCHAR` + `CHECK` constraint (portable, easy to extend via migration).
 - Ownership: every financial row has `owner_user_id`; shared rows also carry `household_id`
-  and `ownership = 'SHARED'` (`CHECK (ownership = 'PRIVATE' OR household_id IS NOT NULL)`).
+  and `ownership = 'SHARED'` (`CHECK ((ownership = 'SHARED') = (household_id IS NOT NULL))`). Budgets and goals belong to a user *or* a household.
 - Migration naming: `V{n}__{description}.sql`, strictly chronological; never edit an applied
   migration.
 
@@ -79,21 +79,30 @@ Design notes:
   `opening_date` and `balance_recorded_at`.
 - **DUE/OVERDUE are derived** from the user's timezone at read time, so no scheduler is needed to flip statuses.
 
+## Implemented (Phase 3) — V3 `households_budgets_goals`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `households` | name, currency, created_by_user_id, deleted_at (soft delete when closed or the last member leaves) |
+| `household_members` | household_id, user_id, role OWNER/MEMBER, status ACTIVE/LEFT/REMOVED, joined_at, ended_at; **partial unique index on user_id where ACTIVE** (one household per user, PRD A1) |
+| `household_invitations` | household_id, email (lower-cased), invited_by_user_id, status PENDING/ACCEPTED/DECLINED/REVOKED, expires_at; unique PENDING per (household, email). No token: matched to the invitee's verified email. EXPIRED is derived |
+| `transactions`, `bills`, `income_sources` | + `ownership` PRIVATE/SHARED, `household_id`; `CHECK ((ownership = 'SHARED') = (household_id IS NOT NULL))`; transactions: shared ⇒ not a transfer; bills: `responsible_user_id` (shared only) |
+| `budgets` | owner_user_id XOR household_id, category_id (null = all spending), amount, currency, warn_at_percent, archived_at; unique active budget per scope + category (`COALESCE` on the null category) |
+| `savings_goals` | owner_user_id XOR household_id, name, target_amount, currency, target_date, planned_monthly_contribution, archived_at |
+| `savings_contributions` | goal_id, user_id (null after account deletion), signed non-zero amount, contributed_on, note |
+
+- Saved amounts are the sum of contributions, never stored. Goal and budget progress is computed on read.
+- Leaving a household (or being removed) sets your shared records back to PRIVATE and hands back bills you were
+  responsible for; household budgets and goals stay with the household and are archived if it closes.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
 | --- | --- | --- |
 | financial_connections, provider columns on financial_accounts/transactions | 4 | see below; `UNIQUE(account_id, provider_transaction_id)` for dedup |
-| ownership / household_id on bills, transactions, income_sources | 3 | `CHECK (ownership = 'PRIVATE' OR household_id IS NOT NULL)` |
-| households | 3 | name, owner via members, default_currency, deleted_at |
-| household_members | 3 | household_id, user_id, role (OWNER/MEMBER), status, joined_at; `UNIQUE(household_id,user_id)`; partial unique on user_id where active (A1) |
-| household_invitations | 3 | household_id, email, invited_by, token_hash, status (PENDING/ACCEPTED/DECLINED/REVOKED/EXPIRED), expires_at |
 | financial_connections | 4 | owner_user_id, provider, provider_item_id (unique per provider), encrypted_access_token (bytea), key_id, status, last_synced_at, sync_cursor |
-| transaction_splits | 3 | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
+| transaction_splits | later | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
 | transaction_matches | 4 | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
-| budgets | 3 | owner_user_id, household_id, scope (PERSONAL/HOUSEHOLD), period (MONTHLY), period_start, amount, currency, warning_threshold_pct |
-| budget_categories | 3 | budget_id, category_id, amount |
-| savings_goals | 3 | owner_user_id, household_id, name, target_amount, current_amount, target_date, monthly_contribution |
 | reminders | 5 | owner_user_id, type, entity_type/id, scheduled_for, status |
 | notifications | 5 | user_id, type, channel, title, body, idempotency_key UNIQUE, status (PENDING/SENT/FAILED/READ), attempts, next_attempt_at, sent_at, read_at |
 | notification_preferences | 5 | user_id, type, channel, enabled, lead_days, quiet hours; `UNIQUE(user_id,type,channel)` |
@@ -105,5 +114,7 @@ Account deletion (implemented): in one transaction, revoke tokens, anonymize `us
 (email → `deleted+{id}@invalid`, display name cleared) and **immediately hard-delete** the user's
 financial data (bill payments → occurrences → bills, income occurrences → sources, transactions,
 accounts, custom categories; `FinancialDataEraser`). There is no grace period, so deletion cannot be
-undone. Audit records are retained with the actor reference only. Shared household data rules arrive
-with phase 3.
+undone. Audit records are retained with the actor reference only. With phase 3, deletion first leaves the household
+(shared records become private, ownership passes on, a lone household closes); other members' bill occurrences that
+were paid by the deleted user are reopened; personal budgets and goals are deleted, while their contributions to
+household goals stay with the household, unattributed.

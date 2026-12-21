@@ -67,7 +67,7 @@ export default function HomeScreen() {
                     <View style={styles.math}>
                       <Row label="Balance of accounts you count" value={money(a.includedBalance, c)} />
                       <Row label={`Unpaid bills due through ${formatDate(a.billsThrough, locale, { month: 'short', day: 'numeric' })} (${a.billCount})`} value={`−${money(a.billsDue, c)}`} />
-                      <Row label="Planned savings (coming later)" value={`−${money(a.plannedSavings, c)}`} />
+                      <Row label="Planned savings for your goals" value={`−${money(a.plannedSavings, c)}`} />
                       <Row label="Available to spend" value={money(a.amount, c)} bold />
                       <Text style={text.muted}>Expected income isn’t added until you confirm it arrived.</Text>
                     </View>

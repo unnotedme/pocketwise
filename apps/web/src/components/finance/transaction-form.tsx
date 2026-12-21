@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type Transaction, type TransactionDirection } from '@pocketwise/types';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type Ownership, type Transaction, type TransactionDirection } from '@pocketwise/types';
 import { transactionSchema, type TransactionInput } from '@pocketwise/validation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
 import { useToday } from '@/lib/format';
 import { useAccounts, useCategories, useInvalidateFinance } from '@/lib/queries';
+import { ShareCheckbox } from '@/components/household/share-fields';
 import { AccountSelect, CategorySelect } from './pickers';
 import { useDefaultAccount, useSyncSelectsWithOptions } from './use-default-account';
 
@@ -39,6 +40,7 @@ export function TransactionForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const linked = transaction?.link ?? null;
+  const [ownership, setOwnership] = useState<Ownership>(transaction?.ownership ?? 'PRIVATE');
 
   const form = useForm<TransactionInput>({
     resolver: zodResolver(transactionSchema),
@@ -77,6 +79,7 @@ export function TransactionForm({
           categoryId: v.direction === 'TRANSFER' ? null : (v.categoryId ?? null),
           paymentMethod: v.direction === 'TRANSFER' ? null : (v.paymentMethod ?? null),
           notes: v.notes || null,
+          ownership: v.direction === 'TRANSFER' ? 'PRIVATE' as const : ownership,
         };
         try {
           if (transaction) await api.transactions.update(transaction.id, body);
@@ -163,6 +166,8 @@ export function TransactionForm({
       <Field label="Notes (optional)" error={errors.notes?.message}>
         <Textarea {...register('notes')} />
       </Field>
+
+      {direction !== 'TRANSFER' && <ShareCheckbox ownership={ownership} onChange={setOwnership} noun="transaction" />}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         {transaction ? (

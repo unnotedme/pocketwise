@@ -1,6 +1,6 @@
 'use client';
 
-import type { LocalDate, TransactionFilter } from '@pocketwise/types';
+import type { LocalDate, RecordScope, TransactionFilter } from '@pocketwise/types';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { api } from './api';
@@ -17,8 +17,13 @@ export const financeKeys = {
   transactions: (filter: TransactionFilter) => ['finance', 'transactions', filter] as const,
   incomeSources: ['finance', 'income-sources'] as const,
   incomeOccurrences: (from: LocalDate, to: LocalDate) => ['finance', 'income-occurrences', from, to] as const,
-  bills: ['finance', 'bills'] as const,
-  billOccurrences: (from: LocalDate, to: LocalDate) => ['finance', 'bill-occurrences', from, to] as const,
+  bills: (scope: RecordScope = 'MINE') => ['finance', 'bills', scope] as const,
+  billOccurrences: (from: LocalDate, to: LocalDate, scope: RecordScope = 'MINE') =>
+    ['finance', 'bill-occurrences', from, to, scope] as const,
+  household: ['finance', 'household'] as const,
+  householdSummary: ['finance', 'household', 'summary'] as const,
+  budgets: (month?: string) => ['finance', 'budgets', month ?? 'current'] as const,
+  goals: ['finance', 'goals'] as const,
   calendar: (from: LocalDate, to: LocalDate) => ['finance', 'calendar', from, to] as const,
 };
 
@@ -46,10 +51,26 @@ export const useIncomeSources = () => useQuery({ queryKey: financeKeys.incomeSou
 export const useIncomeOccurrences = (from: LocalDate, to: LocalDate) =>
   useQuery({ queryKey: financeKeys.incomeOccurrences(from, to), queryFn: () => api.income.occurrences(from, to) });
 
-export const useBills = () => useQuery({ queryKey: financeKeys.bills, queryFn: api.bills.list });
+export const useBills = (scope: RecordScope = 'MINE') =>
+  useQuery({ queryKey: financeKeys.bills(scope), queryFn: () => api.bills.list(scope) });
 
-export const useBillOccurrences = (from: LocalDate, to: LocalDate) =>
-  useQuery({ queryKey: financeKeys.billOccurrences(from, to), queryFn: () => api.bills.occurrences(from, to) });
+export const useBillOccurrences = (from: LocalDate, to: LocalDate, scope: RecordScope = 'MINE', enabled = true) =>
+  useQuery({
+    queryKey: financeKeys.billOccurrences(from, to, scope),
+    queryFn: () => api.bills.occurrences(from, to, scope),
+    enabled,
+  });
+
+/** The signed-in user's household (null when none) and their received invitations. */
+export const useMyHousehold = () => useQuery({ queryKey: financeKeys.household, queryFn: api.household.mine });
+
+export const useHouseholdSummary = (enabled: boolean) =>
+  useQuery({ queryKey: financeKeys.householdSummary, queryFn: api.household.summary, enabled });
+
+export const useBudgets = (month?: string) =>
+  useQuery({ queryKey: financeKeys.budgets(month), queryFn: () => api.budgets.list(month), placeholderData: keepPreviousData });
+
+export const useGoals = () => useQuery({ queryKey: financeKeys.goals, queryFn: api.goals.list });
 
 export const useCalendar = (from: LocalDate, to: LocalDate) =>
   useQuery({

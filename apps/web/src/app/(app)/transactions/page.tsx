@@ -7,6 +7,7 @@ import {
   startOfMonth,
   type Transaction,
   type TransactionDirection,
+  type RecordScope,
   type TransactionFilter,
 } from '@pocketwise/types';
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
@@ -24,10 +25,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useLocale, useToday } from '@/lib/format';
-import { useAccounts, useCategories, useTransactions } from '@/lib/queries';
+import { money, useLocale, useToday } from '@/lib/format';
+import { useAccounts, useCategories, useMyHousehold, useTransactions } from '@/lib/queries';
 
 const PAGE_SIZE = 50;
 
@@ -42,6 +44,9 @@ export default function TransactionsPage() {
   const [direction, setDirection] = useState<'' | TransactionDirection>('');
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  const [scope, setScope] = useState<RecordScope>('MINE');
+  const household = useMyHousehold().data?.household ?? null;
+  const viewing = scope === 'HOUSEHOLD' && household ? 'HOUSEHOLD' : 'MINE';
 
   useEffect(() => {
     const t = setTimeout(() => setQ(search.trim()), 300);
@@ -56,6 +61,7 @@ export default function TransactionsPage() {
     uncategorized: categoryId === 'none' || undefined,
     accountId: accountId || undefined,
     direction: direction || undefined,
+    scope: viewing,
     page,
     size: PAGE_SIZE,
   };
@@ -95,6 +101,17 @@ export default function TransactionsPage() {
       />
 
       <Card className="mb-4 flex flex-col gap-4 p-4">
+        {household && (
+          <Segmented
+            legend="Show"
+            value={viewing}
+            options={[
+              { value: 'MINE', label: 'My transactions' },
+              { value: 'HOUSEHOLD', label: `Shared in ${household.name}` },
+            ]}
+            onChange={(v) => resetPage(setScope)(v)}
+          />
+        )}
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => resetPage(setMonth)(addMonths(month, -1))}>
             <ChevronLeft className="h-5 w-5" aria-hidden />
@@ -180,14 +197,23 @@ export default function TransactionsPage() {
                               {t.direction === 'TRANSFER' ? (
                                 <span>{account?.name ?? 'Account'} → {to?.name ?? 'Account'}</span>
                               ) : (
-                                <CategoryLabel category={t.categoryId ? categoryMap.get(t.categoryId) : null} />
+                                t.categoryId && !categoryMap.get(t.categoryId) && t.categoryName ? (
+                                  <span>{t.categoryName}</span>
+                                ) : (
+                                  <CategoryLabel category={t.categoryId ? categoryMap.get(t.categoryId) : null} />
+                                )
                               )}
                               {account && t.direction !== 'TRANSFER' && <span>{account.name}</span>}
                               {t.link && <Badge>{t.link.type === 'BILL_PAYMENT' ? 'Bill payment' : 'Payday'}</Badge>}
+                              {t.ownership === 'SHARED' && (
+                                <Badge className="border border-border bg-background text-text-secondary">
+                                  {t.editable ? 'Shared' : `Shared by ${t.ownerName ?? 'a member'}`}
+                                </Badge>
+                              )}
                             </div>
                           </div>
                           <Amount value={t.amount} currency={t.currency} direction={t.direction} className="font-semibold" />
-                          <span className="sr-only">Edit</span>
+                          <span className="sr-only">{t.editable ? 'Edit' : 'View details'}</span>
                         </button>
                       </li>
                     );
@@ -208,11 +234,41 @@ export default function TransactionsPage() {
 
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         {editing !== null && (
-          <DialogContent title={editing === 'new' ? 'Add a transaction' : 'Edit transaction'} className="max-w-xl">
-            <TransactionForm transaction={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
-          </DialogContent>
+          editing !== 'new' && !editing.editable ? (
+            <DialogContent title={editing.description} className="max-w-md">
+              <SharedTransactionDetails t={editing} />
+            </DialogContent>
+          ) : (
+            <DialogContent title={editing === 'new' ? 'Add a transaction' : 'Edit transaction'} className="max-w-xl">
+              <TransactionForm transaction={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
+            </DialogContent>
+          )
         )}
       </Dialog>
     </>
+  );
+}
+
+/** Another member's shared transaction: read-only, without their account details. */
+function SharedTransactionDetails({ t }: { t: Transaction }) {
+  const locale = useLocale();
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt className="text-text-secondary">Amount</dt>
+      <dd className="font-semibold">{money(t.amount, t.currency)}</dd>
+      <dt className="text-text-secondary">Date</dt>
+      <dd>{formatDate(t.transactionDate, locale, { weekday: 'long', month: 'long', day: 'numeric' })}</dd>
+      <dt className="text-text-secondary">Category</dt>
+      <dd>{t.categoryName ?? 'Uncategorized'}</dd>
+      <dt className="text-text-secondary">Added by</dt>
+      <dd>{t.ownerName ?? 'A household member'}</dd>
+      {t.notes && (
+        <>
+          <dt className="text-text-secondary">Notes</dt>
+          <dd className="whitespace-pre-wrap">{t.notes}</dd>
+        </>
+      )}
+      <dd className="col-span-2 mt-2 text-text-secondary">Only {t.ownerName ?? 'the person who added it'} can change this.</dd>
+    </dl>
   );
 }

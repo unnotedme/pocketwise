@@ -1,6 +1,6 @@
 'use client';
 
-import { addDays, describeSchedule, relativeDay, type Bill, type BillOccurrence } from '@pocketwise/types';
+import { addDays, describeSchedule, relativeDay, type Bill, type BillOccurrence, type RecordScope } from '@pocketwise/types';
 import { Pause, Pencil, Play, Plus, Receipt, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Amount } from '@/components/finance/amount';
@@ -14,17 +14,25 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
+import { useAuth } from '@/lib/auth-context';
 import { money, useLocale, useToday } from '@/lib/format';
-import { useBillOccurrences, useBills, useInvalidateFinance } from '@/lib/queries';
+import { useBillOccurrences, useBills, useInvalidateFinance, useMyHousehold } from '@/lib/queries';
 
 export default function BillsPage() {
   const today = useToday();
   const locale = useLocale();
-  const bills = useBills();
-  const occurrences = useBillOccurrences(addDays(today, -90), addDays(today, 45));
+  const { user } = useAuth();
+  const household = useMyHousehold().data?.household ?? null;
+  const [scopeChoice, setScope] = useState<RecordScope>('MINE');
+  const scope: RecordScope = household ? scopeChoice : 'MINE';
+  const bills = useBills(scope);
+  const occurrences = useBillOccurrences(addDays(today, -90), addDays(today, 45), scope);
+  const memberName = (id: string) =>
+    id === user?.id ? 'you' : (household?.members.find((m) => m.userId === id)?.displayName ?? 'a former member');
   const invalidate = useInvalidateFinance();
   const [editing, setEditing] = useState<Bill | 'new' | null>(null);
   const [paying, setPaying] = useState<PaymentTarget | null>(null);
@@ -62,11 +70,26 @@ export default function BillsPage() {
         description="What’s coming up, what’s paid, and what each bill costs."
         actions={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" aria-hidden /> Add bill</Button>}
       />
+      {household && (
+        <Segmented
+          className="mb-4 max-w-md"
+          legend="Show"
+          value={scope}
+          options={[
+            { value: 'MINE', label: 'Bills I pay' },
+            { value: 'HOUSEHOLD', label: `All shared in ${household.name}` },
+          ]}
+          onChange={setScope}
+        />
+      )}
       {actionError && <Alert tone="error" className="mb-4">{actionError}</Alert>}
       {(bills.error || occurrences.error) && <Alert tone="error" className="mb-4">We couldn’t load your bills. Please try again.</Alert>}
       {(bills.isLoading || occurrences.isLoading) && <Spinner label="Loading bills" />}
 
-      {bills.data && bills.data.length === 0 && (
+      {bills.data && bills.data.length === 0 && scope === 'HOUSEHOLD' && (
+        <EmptyState icon={Receipt} title="No shared bills yet" description="Tick “Share this bill” when you add or edit a bill and it shows up here for everyone." />
+      )}
+      {bills.data && bills.data.length === 0 && scope === 'MINE' && (
         <EmptyState
           icon={Receipt}
           title="Add your regular bills"
@@ -83,7 +106,7 @@ export default function BillsPage() {
           </CardHeader>
           <ul className="-mx-6 divide-y divide-border">
             {open.map((o) => (
-              <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} />
+              <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} me={user?.id} memberName={memberName} />
             ))}
           </ul>
         </Card>
@@ -96,7 +119,7 @@ export default function BillsPage() {
           </CardHeader>
           <ul className="-mx-6 divide-y divide-border">
             {recent.map((o) => (
-              <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} />
+              <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} me={user?.id} memberName={memberName} />
             ))}
           </ul>
         </Card>
@@ -113,15 +136,21 @@ export default function BillsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{b.name}</h3>
                       {b.autopay && <Badge>Autopay</Badge>}
+                      {b.ownership === 'SHARED' && <Badge className="border border-border bg-background text-text-secondary">Shared</Badge>}
                       {b.status === 'CANCELLED' && <Badge className="border border-border bg-background text-text-secondary">Stopped</Badge>}
                     </div>
                     <Amount value={b.amount} currency={b.currency} className="font-semibold" />
                   </div>
                   <p className="text-sm">{describeSchedule(b.schedule, locale)}</p>
+                  {b.ownership === 'SHARED' && (
+                    <p className="text-sm text-text-secondary">
+                      Added by {memberName(b.ownerUserId)} · paid by {memberName(b.responsibleUserId)}
+                    </p>
+                  )}
                   <p className="text-sm text-text-secondary">
                     {b.nextDueDate ? `Next due ${relativeDay(b.nextDueDate, today, locale).toLowerCase()}` : 'No upcoming due dates'}
                   </p>
-                  <div className="mt-auto flex flex-wrap gap-1 pt-2">
+                  {b.editable && <div className="mt-auto flex flex-wrap gap-1 pt-2">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(b)}><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
                     {b.status === 'ACTIVE' ? (
                       <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.cancel(b.id))}><Pause className="h-4 w-4" aria-hidden /> Stop</Button>
@@ -136,7 +165,7 @@ export default function BillsPage() {
                     ) : (
                       <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(b.id)} aria-label={`Delete ${b.name}`}><Trash2 className="h-4 w-4" aria-hidden /> Delete</Button>
                     )}
-                  </div>
+                  </div>}
                   {confirmDelete === b.id && <p className="text-sm text-text-secondary">Paid bills stay in your history.</p>}
                 </Card>
               </li>
@@ -163,13 +192,19 @@ function OccurrenceRow({
   locale,
   onPay,
   act,
+  me,
+  memberName,
 }: {
   o: BillOccurrence;
   today: string;
   locale: string;
   onPay: () => void;
   act: (fn: () => Promise<unknown>) => Promise<void>;
+  me: string | undefined;
+  memberName: (userId: string) => string;
 }) {
+  const lastPayment = o.payments.at(-1);
+  const shared = o.ownership === 'SHARED';
   const partial = o.paidAmount !== '0.00' && o.status !== 'PAID';
   const unpaid = o.status === 'OVERDUE' || o.status === 'DUE' || o.status === 'UPCOMING';
   return (
@@ -183,6 +218,8 @@ function OccurrenceRow({
         <p className="text-sm text-text-secondary">
           Due {relativeDay(o.dueDate, today, locale).toLowerCase()}
           {partial && ` · ${money(o.paidAmount, o.currency)} paid, ${money(o.remainingAmount, o.currency)} left`}
+          {shared && ` · shared, ${o.responsibleUserId === me ? 'you pay' : `${memberName(o.responsibleUserId)} pays`}`}
+          {shared && lastPayment && lastPayment.paidByUserId !== me && ` · paid by ${memberName(lastPayment.paidByUserId)}`}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -190,14 +227,14 @@ function OccurrenceRow({
         {unpaid && (
           <>
             <Button size="sm" onClick={onPay}>Mark paid</Button>
-            {o.paidAmount === '0.00' && (
+            {o.paidAmount === '0.00' && o.editable && (
               <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.skip(o.id))}>Skip</Button>
             )}
           </>
         )}
-        {o.status === 'SKIPPED' && <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.unskip(o.id))}>Undo skip</Button>}
-        {o.payments.length > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.undoPayment(o.payments.at(-1)!.id))}>
+        {o.status === 'SKIPPED' && o.editable && <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.unskip(o.id))}>Undo skip</Button>}
+        {lastPayment && lastPayment.paidByUserId === me && (
+          <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.undoPayment(lastPayment.id))}>
             Undo payment
           </Button>
         )}
