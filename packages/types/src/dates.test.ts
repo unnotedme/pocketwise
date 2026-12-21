@@ -57,3 +57,14 @@ describe('describeSchedule', () => {
     expect(describeSchedule({ frequency: 'IRREGULAR', startDate: '2026-01-01' })).toBe('No fixed schedule');
   });
 });
+
+describe('relativeTime', () => {
+  it('reads calmly', async () => {
+    const { relativeTime } = await import('./notifications');
+    const now = Date.parse('2026-12-20T12:00:00Z');
+    expect(relativeTime('2026-12-20T11:59:50Z', now)).toBe('Just now');
+    expect(relativeTime('2026-12-20T11:59:00Z', now)).toBe('1 minute ago');
+    expect(relativeTime('2026-12-20T09:00:00Z', now)).toBe('3 hours ago');
+    expect(relativeTime('2026-12-18T12:00:00Z', now)).toBe('2 days ago');
+  });
+});

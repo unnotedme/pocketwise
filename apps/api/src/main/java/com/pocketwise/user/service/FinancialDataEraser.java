@@ -37,7 +37,12 @@ public class FinancialDataEraser {
             "DELETE FROM financial_connections WHERE owner_user_id = ?",
             "DELETE FROM budgets WHERE owner_user_id = ?",
             "DELETE FROM savings_goals WHERE owner_user_id = ?",
-            "DELETE FROM categories WHERE owner_user_id = ?");
+            "DELETE FROM categories WHERE owner_user_id = ?",
+            // Reminders say things like "Hydro is due tomorrow, $84.12": personal data, so they go too.
+            "DELETE FROM notifications WHERE user_id = ?",
+            "DELETE FROM notification_preferences WHERE user_id = ?",
+            "DELETE FROM notification_settings WHERE user_id = ?",
+            "DELETE FROM push_subscriptions WHERE user_id = ?");
 
     private final JdbcTemplate jdbc;
 

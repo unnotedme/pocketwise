@@ -137,3 +137,25 @@ describe('bank connection schemas', () => {
     expect(bankConsentSchema.safeParse({}).success).toBe(false);
   });
 });
+
+describe('notificationSettingsSchema', () => {
+  it('accepts settings with or without quiet hours', async () => {
+    const { notificationSettingsSchema } = await import('./index');
+    expect(
+      notificationSettingsSchema.safeParse({ billLeadDays: '3', quietHoursEnabled: true, quietStart: '22:00', quietEnd: '07:00' })
+        .success,
+    ).toBe(true);
+    expect(
+      notificationSettingsSchema.safeParse({ billLeadDays: 0, quietHoursEnabled: false, quietStart: '', quietEnd: '' }).success,
+    ).toBe(true);
+  });
+
+  it('rejects out-of-range lead days and incomplete quiet hours', async () => {
+    const { notificationSettingsSchema, fieldErrors } = await import('./index');
+    const r = notificationSettingsSchema.safeParse({ billLeadDays: 15, quietHoursEnabled: true, quietStart: '22:00', quietEnd: '' });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(fieldErrors(r.error)).toMatchObject({ billLeadDays: 'Choose 0 to 14 days', quietEnd: 'Choose when quiet hours end' });
+    const same = notificationSettingsSchema.safeParse({ billLeadDays: 3, quietHoursEnabled: true, quietStart: '22:00', quietEnd: '22:00' });
+    expect(same.success).toBe(false);
+  });
+});

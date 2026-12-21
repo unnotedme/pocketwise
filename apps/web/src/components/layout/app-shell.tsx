@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { QuickAddButton } from '@/components/finance/quick-add';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { Logo } from '@/components/ui/logo';
 import { useAuth } from '@/lib/auth-context';
 import { NAV_ITEMS } from '@/lib/nav';
@@ -69,7 +70,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="hidden border-r border-border bg-surface/70 px-4 py-6 lg:flex lg:flex-col lg:gap-6" aria-label="Main">
-        <Link href="/dashboard" className="px-2"><Logo /></Link>
+        <div className="flex items-center justify-between px-2">
+          <Link href="/dashboard"><Logo /></Link>
+          <NotificationBell />
+        </div>
         <QuickAddButton className="w-full" />
         <nav aria-label="Primary" className="flex-1"><NavLinks /></nav>
         <UserBlock />
@@ -78,6 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/dashboard" onClick={() => setOpen(false)}><Logo /></Link>
         <div className="flex items-center gap-2">
+        <NotificationBell onNavigate={() => setOpen(false)} />
         <QuickAddButton />
         <button
           type="button"

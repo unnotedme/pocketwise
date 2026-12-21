@@ -55,6 +55,7 @@ export default function ProfileScreen() {
           }}
         />
       </Card>
+      <Button label="Reminder settings" variant="secondary" onPress={() => router.push('/notification-settings')} />
       <Button
         label="Sign out"
         variant="secondary"

@@ -121,3 +121,15 @@ deleted rows; pending→posted in place; a single unambiguous match with a manua
 **D23 — Webhooks are hints, not data.** A verified webhook only triggers a sync (or a status change); the data always
 comes from the provider API with our cursor, so a missed, repeated or reordered webhook can't corrupt anything.
 
+**D24 — Notifications are an outbox.** A reminder is written once per (user, idempotency key) and each external
+channel gets its own delivery row, claimed with `FOR UPDATE SKIP LOCKED` and a lease. Generation, delivery and
+retries are independent, so a slow email provider never delays the in-app list and restarts never double-send.
+
+**D25 — Push without vendor SDKs on the server.** FCM HTTP v1 is called directly (service-account JWT via Nimbus) and
+Web Push is encrypted with JDK crypto (RFC 8291/8292), avoiding the Firebase Admin SDK and Bouncy Castle. The RFC test
+vector is part of the test suite.
+
+**D26 — Reminders respect the person.** Quiet hours delay everything but the in-app list, email needs a confirmed
+address, push needs an explicit opt-in from a click, and the wording never shames. iPhone push is reported as
+unavailable rather than faked until the Firebase iOS SDK (or an APNs adapter) is added.
+

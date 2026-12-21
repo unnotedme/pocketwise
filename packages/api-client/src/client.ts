@@ -43,6 +43,10 @@ import type {
   BankConnection,
   BankStatus,
   BankSyncResult,
+  NotificationPage,
+  NotificationPreferences,
+  NotificationPreferencesRequest,
+  PushSubscriptionRequest,
   ConnectBankRequest,
   LinkTokenResponse,
 } from '@pocketwise/types';
@@ -309,6 +313,21 @@ export function createApiClient(options: ApiClientOptions) {
       /** Development mock bank only (404 with a real provider). */
       mock: (id: string, action: 'new-activity' | 'require-login') =>
         raw<BankSyncResult>('POST', `/bank/connections/${id}/mock/${action}`),
+    },
+    notifications: {
+      list: (params: { unreadOnly?: boolean; page?: number; size?: number } = {}) =>
+        raw<NotificationPage>('GET', `/notifications${query({ ...params, unreadOnly: params.unreadOnly || undefined })}`),
+      unreadCount: () => raw<{ unreadCount: number }>('GET', '/notifications/unread-count'),
+      markRead: (id: string) => raw<void>('POST', `/notifications/${id}/read`),
+      markAllRead: () => raw<void>('POST', '/notifications/read-all'),
+      preferences: () => raw<NotificationPreferences>('GET', '/notification-preferences'),
+      updatePreferences: (body: NotificationPreferencesRequest) =>
+        raw<NotificationPreferences>('PUT', '/notification-preferences', { body }),
+      /** 404 (ApiError NOT_FOUND) when browser notifications aren't configured on the server. */
+      webPushKey: () => raw<{ publicKey: string }>('GET', '/notifications/web-push-key'),
+      subscribe: (body: PushSubscriptionRequest) => raw<void>('POST', '/push-subscriptions', { body }),
+      unsubscribe: (kind: 'FCM' | 'WEB_PUSH', token: string) =>
+        raw<void>('DELETE', '/push-subscriptions', { body: { kind, token } }),
     },
     dashboard: () => raw<Dashboard>('GET', '/dashboard'),
     calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),

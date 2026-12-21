@@ -9,6 +9,7 @@ import { money, useDashboard, useLocale } from '@/lib/finance';
 import { greeting } from '@/lib/greeting';
 import { MIN_TOUCH, text, theme } from '@/theme';
 import { BankStatusCard } from '@/components/bank/bank-status';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 
 export default function HomeScreen() {
   const { user } = useAuth();
@@ -26,7 +27,10 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       >
-        <Text style={text.title} accessibilityRole="header">{greeting(user.timezone)}, {user.displayName.split(' ')[0]}</Text>
+        <View style={styles.titleRow}>
+          <Text style={[text.title, { flex: 1 }]} accessibilityRole="header">{greeting(user.timezone)}, {user.displayName.split(' ')[0]}</Text>
+          <NotificationBell />
+        </View>
         {!user.emailVerified && (
           <Card>
             <Text style={text.heading}>Please confirm your email</Text>
@@ -138,6 +142,7 @@ function Row({ label, value, bold, badge }: { label: string; value: string; bold
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   content: { padding: theme.spacing[5], gap: theme.spacing[4] },
   big: { fontSize: 36, lineHeight: 44, fontWeight: '600', color: theme.colors.textPrimary, fontVariant: ['tabular-nums'] },
   pair: { flexDirection: 'row', gap: theme.spacing[3] },

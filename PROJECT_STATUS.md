@@ -3,10 +3,58 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 4: Bank connectivity.** Complete for development and sandbox, and merged into `develop`; see
-"Verification (Phase 4)". Works end to end with the development mock bank; the Plaid adapter is implemented and
-unit-tested but **has not been run against the real Plaid sandbox** (no credentials were available). Plaid production
-is deliberately refused until a KMS cipher exists. Phases 1–3 are complete and merged. Next up: **Phase 5: Automation**.
+**Phase 5: Automation (reminders and notifications).** Complete on `feature/phase-5-automation`, **not yet merged**
+into `develop`; see "Verification (Phase 5)". In-app reminders and SMTP email work end to end locally. Web Push is
+implemented and checked against the RFC test vector, FCM (Android) and Resend are implemented and tested against mock
+servers, but **none of the three has been run against the real services**, and iPhone push isn't built. Phases 1–4
+are complete and merged. Next up: **Phase 6: Reports, mobile parity and quality**.
+
+## Phase 5: Reminders and notifications (completed features)
+Setup, channels and what's verified: [docs/development/NOTIFICATIONS.md](docs/development/NOTIFICATIONS.md).
+
+### API
+- Flyway `V5__notifications`: `notifications` (unique per user and idempotency key), `notification_deliveries`
+  (one per channel, retries), `notification_preferences` (overrides of the defaults), `notification_settings` (lead
+  days, quiet hours), `push_subscriptions`.
+- Reminder generator in each user's timezone: bills due within the lead time (autopay worded separately), bills
+  still open after their due date (7 days, not autopay), payday, budgets nearing/over, bank connections needing
+  sign-in. Calm wording, locale-formatted amounts; each user checked at most every 3 hours.
+- Delivery worker: `SKIP LOCKED` lease, backoff 1 m / 5 m / 30 m / 2 h, `FAILED` after 5 attempts, quiet hours honoured,
+  dead push targets removed.
+- Channels: email (confirmed addresses only, settings link in every email), FCM HTTP v1, Web Push (RFC 8291 + VAPID,
+  JDK crypto, allow-listed push services); Resend as an email provider.
+- Endpoints: list, unread count, mark read / all read, preferences GET/PUT, push subscribe/unsubscribe, VAPID key.
+  Account deletion erases all of it.
+
+### Web
+- Bell with unread count (in its accessible name) in the sidebar and mobile header; Notifications page (all/unread,
+  open marks read, mark all read, calm empty state).
+- Settings → Notifications: per-type channel table (unavailable channels disabled with an explanation), bill lead
+  days, quiet hours, "Turn on for this browser" (permission asked only from a click) and a service worker that only
+  opens app paths.
+
+### Mobile
+- Bell on the home screen, Notifications screen (opens the matching tab), Reminder settings (switches, lead days,
+  quiet hours). Android registers its FCM token after an explicit tap; iPhone says push is coming soon. Signing out
+  removes the device token; tapping a notification opens app paths only.
+
+### Shared packages
+- `types`: notification types, preferences, `relativeTime`. `api-client`: `notifications` namespace. `validation`:
+  `notificationSettingsSchema`.
+
+## Verification (Phase 5, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **206 passed**, 0 failed (31 new: 16 integration tests covering generation and idempotency, autopay and past-due wording, payday and budgets, the 3-hour visit rule, read state and ownership, preferences and validation, email only to confirmed addresses, quiet hours, backoff to `FAILED`, push registration incl. rejected endpoints, account deletion; 4 Web Push crypto incl. the RFC 8291 test vector; 4 FCM and 3 Resend against mock servers; 3 quiet-hours and 1 endpoint-allowlist unit tests) |
+| `packages/*` Vitest + `tsc` | **74 passed**; types check clean |
+| Web Vitest + RTL, `eslint`, `tsc --noEmit`, `next build` | **34 passed** (7 new); clean / succeeded |
+| Mobile jest-expo + RNTL, `tsc`, `expo lint`, `expo export --platform ios` | **19 passed** (5 new); clean / bundle succeeded (1466 modules) |
+| Playwright E2E against the live stack (desktop Chromium + Pixel 7) | **7 passed, 3 skipped**. New flow: a bill due tomorrow becomes a reminder within 30 s (dev interval), unread badge, mark all read, email unavailable until confirmed, lead days saved |
+| Visual check (web) | Notifications page and settings reviewed with sample data (bill due tomorrow, autopay, still-open bill, budget at 88%) |
+| FCM, Resend, real browser push delivery | **Not run** (no credentials; the test browser blocks notifications) |
+
+Bugs found and fixed during verification: saving notification settings remounted the form and lost the "saved"
+message; unavailable channels could still be ticked.
 
 ## Phase 4: Bank connectivity (completed features)
 Setup and security model: [docs/development/BANK_CONNECTIVITY.md](docs/development/BANK_CONNECTIVITY.md).
