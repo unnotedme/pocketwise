@@ -41,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Looks at each user's bills, paydays, budgets and bank connections in their own timezone and creates the
- * reminders that are due. Runs every 15 minutes and visits each user at most once per {@code checkEvery};
+ * reminders that are due. Runs every {@code generator-interval} (15 minutes) and visits each user at most once per {@code checkEvery};
  * notification keys make every reminder idempotent, so overlapping runs are harmless.
  *
  * <p>Wording is calm and factual: "is still open", never "overdue!" or anything that shames.
@@ -83,7 +83,8 @@ public class ReminderGenerator {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT15M")
+    @Scheduled(initialDelayString = "${pocketwise.notifications.generator-interval:PT15M}",
+            fixedDelayString = "${pocketwise.notifications.generator-interval:PT15M}")
     public void scheduled() {
         if (props.schedulerEnabled()) {
             int n = runDue();

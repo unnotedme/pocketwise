@@ -11,6 +11,8 @@ pocketwise:
       # Dev-only key (not a secret). Never reuse outside local development.
       k1: ${POCKETWISE_BANK_TOKEN_KEY:ZGV2LW9ubHktYmFuay10b2tlbi1rZXktMzJieXRlcyE=}
   notifications:
+    # Look for due reminders every 30 s locally (15 min in production) so they're quick to try out.
+    generator-interval: PT30S
     web-push:
       # Dev-only VAPID key pair (not a secret) so browser notifications work on localhost. Never reuse elsewhere.
       public-key: ${WEB_PUSH_VAPID_PUBLIC_KEY:BD5AkDDsO79EMQQaoMhXKHG3R3WOQGFqj6Px-jOPIXiRDrO8F3fELCohFmgGbxMbC7vLE59Iredk8OSqc9khnP8}
