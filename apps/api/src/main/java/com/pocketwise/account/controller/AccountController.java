@@ -34,7 +34,7 @@ public class AccountController {
     }
 
     @GetMapping
-    @Operation(summary = "Manual accounts with derived current balances")
+    @Operation(summary = "Accounts with current balances (derived for manual accounts, from the bank for linked ones)")
     public List<AccountResponse> list() {
         return service.list(CurrentUser.id());
     }

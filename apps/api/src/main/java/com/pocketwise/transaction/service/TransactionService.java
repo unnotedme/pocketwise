@@ -131,6 +131,9 @@ public class TransactionService {
                         : "This transaction records received income. To change the amount, undo it on the income page and confirm it again.");
             }
         }
+        if (t.isFromBank()) {
+            requireBankFieldsUnchanged(t, request);
+        }
         LocalDate fallbackDate = t.getTransactionDate();
         applyValidated(user, t, request, fallbackDate);
         return decorate(userId, List.of(t)).getFirst();
@@ -186,6 +189,22 @@ public class TransactionService {
     @Transactional
     public void deleteFromSchedule(UUID userId, UUID transactionId) {
         transactions.findActive(transactionId, userId).ifPresent(t -> t.softDelete(clock.instant()));
+    }
+
+    /**
+     * A transaction from (or confirmed by) the bank: the amount, direction, date and account follow the bank.
+     * The user can still change the description, category, notes and sharing.
+     */
+    private static void requireBankFieldsUnchanged(Transaction t, TransactionRequest r) {
+        boolean amount = MoneyMath.parse(r.amount().strip()).compareTo(t.getAmount()) != 0;
+        boolean direction = r.direction() != null && r.direction() != t.getDirection();
+        boolean date = r.transactionDate() != null && !r.transactionDate().equals(t.getTransactionDate());
+        boolean account = !java.util.Objects.equals(r.accountId(), t.getAccountId());
+        if (amount || direction || date || account) {
+            throw new ApiException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "This transaction comes from your bank, so its amount, date and account follow the bank. "
+                            + "You can still change the description, category, notes and sharing.");
+        }
     }
 
     /** Owner only. A household member who can see the record gets 403 rather than 404. */
@@ -255,7 +274,9 @@ public class TransactionService {
             }
         }
 
-        TransactionStatus status = r.status() == null ? TransactionStatus.POSTED : r.status();
+        // Bank transactions keep the bank's status (pending until it posts).
+        TransactionStatus status = t.isFromBank() ? t.getStatus()
+                : r.status() == null ? TransactionStatus.POSTED : r.status();
         PaymentMethod method = direction == TransactionDirection.TRANSFER ? null : r.paymentMethod();
         Ownership ownership = r.ownership() != null ? r.ownership() : t.getOwnership();
         if (ownership == Ownership.SHARED && direction == TransactionDirection.TRANSFER) {

@@ -6,6 +6,7 @@ import com.pocketwise.account.dto.UpdateAccountRequest;
 import com.pocketwise.account.entity.FinancialAccount;
 import com.pocketwise.account.repository.FinancialAccountRepository;
 import com.pocketwise.common.error.ApiException;
+import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.common.money.Currencies;
 import com.pocketwise.common.money.MoneyMath;
 import com.pocketwise.common.time.UserDates;
@@ -101,6 +102,10 @@ public class AccountService {
     public AccountResponse setBalance(UUID userId, UUID accountId, String balance) {
         User user = users.requireActive(userId);
         FinancialAccount account = requireOwned(userId, accountId);
+        if (account.isLinked()) {
+            throw new ApiException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "This balance comes from your bank and updates each time it syncs.");
+        }
         account.setBalance(MoneyMath.parse(balance.strip()), dates.today(user.getTimezone()), clock.instant());
         return AccountResponse.from(account, account.getOpeningBalance());
     }

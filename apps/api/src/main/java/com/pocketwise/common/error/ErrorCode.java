@@ -16,6 +16,7 @@ public enum ErrorCode {
     ALREADY_EXISTS(HttpStatus.CONFLICT, "This already exists"),
     BUSINESS_RULE_VIOLATION(HttpStatus.UNPROCESSABLE_CONTENT, "The request could not be processed"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Please wait a moment and try again."),
+    PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "Your bank connection service isn't responding. Please try again in a few minutes."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side");
 
     private final HttpStatus status;

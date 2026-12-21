@@ -54,6 +54,16 @@ public class FinancialAccount extends BaseEntity {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    /** Set while the account is linked to a bank connection; its balance then comes from the bank. */
+    @Column(name = "connection_id")
+    private UUID connectionId;
+
+    @Column(name = "provider_account_id", length = 100)
+    private String providerAccountId;
+
+    @Column(name = "available_balance", precision = 19, scale = 2)
+    private BigDecimal availableBalance;
+
     protected FinancialAccount() {}
 
     public FinancialAccount(UUID ownerUserId, String name, AccountType type, String currency) {
@@ -69,6 +79,41 @@ public class FinancialAccount extends BaseEntity {
         this.openingBalance = MoneyMath.normalize(balance);
         this.openingDate = today;
         this.balanceRecordedAt = now;
+    }
+
+    /** Links this account to a provider account (new linked accounts only). */
+    public void link(UUID connectionId, String providerAccountId) {
+        this.connectionId = connectionId;
+        this.providerAccountId = providerAccountId;
+    }
+
+    /** The bank's balance as of a sync. Imported transactions never adjust it (the bank already counted them). */
+    public void bankBalance(BigDecimal current, BigDecimal available, LocalDate today, Instant now) {
+        setBalance(current, today, now);
+        this.availableBalance = available == null ? null : MoneyMath.normalize(available);
+    }
+
+    /** Disconnected: the account stays as a manual account, starting from the last balance the bank reported. */
+    public void unlink() {
+        this.connectionId = null;
+        this.providerAccountId = null;
+        this.availableBalance = null;
+    }
+
+    public boolean isLinked() {
+        return connectionId != null;
+    }
+
+    public UUID getConnectionId() {
+        return connectionId;
+    }
+
+    public String getProviderAccountId() {
+        return providerAccountId;
+    }
+
+    public BigDecimal getAvailableBalance() {
+        return availableBalance;
     }
 
     public void rename(String name) {

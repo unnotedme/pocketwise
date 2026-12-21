@@ -16,6 +16,8 @@ public interface FinancialAccountRepository extends JpaRepository<FinancialAccou
 
     Optional<FinancialAccount> findByIdAndOwnerUserId(UUID id, UUID ownerUserId);
 
+    List<FinancialAccount> findByConnectionId(UUID connectionId);
+
     interface BalanceRow {
         UUID getId();
 
@@ -24,7 +26,10 @@ public interface FinancialAccountRepository extends JpaRepository<FinancialAccou
 
     /**
      * Current balance per account: stated balance + transactions entered after it was stated.
-     * Credits add; debits and outgoing transfers subtract; incoming transfers add.
+     * Credits add; debits and outgoing transfers subtract; incoming transfers add. Transactions that came from
+     * (or were matched with) the bank are skipped: a linked account's stated balance is the bank's, which
+     * already includes them. On a linked account, transactions the user entered that the bank hasn't confirmed
+     * yet (from the last 7 days) still count, so a payment recorded before the bank shows it isn't forgotten.
      */
     @Query(nativeQuery = true, value = """
             SELECT a.id AS id,
@@ -39,8 +44,11 @@ public interface FinancialAccountRepository extends JpaRepository<FinancialAccou
             LEFT JOIN transactions t
                    ON (t.account_id = a.id OR t.transfer_account_id = a.id)
                   AND t.deleted_at IS NULL
-                  AND (t.transaction_date > a.opening_date
-                       OR (t.transaction_date = a.opening_date AND t.created_at > a.balance_recorded_at))
+                  AND t.provider_transaction_id IS NULL
+                  AND ((a.connection_id IS NULL
+                        AND (t.transaction_date > a.opening_date
+                             OR (t.transaction_date = a.opening_date AND t.created_at > a.balance_recorded_at)))
+                       OR (a.connection_id IS NOT NULL AND t.transaction_date >= a.opening_date - 7))
             WHERE a.owner_user_id = :userId
             GROUP BY a.id, a.opening_balance
             """)

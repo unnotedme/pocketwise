@@ -73,6 +73,18 @@ public class Transaction extends BaseEntity {
 
     protected Transaction() {}
 
+    /** The provider's id when the transaction came from (or was matched with) the bank. */
+    @Column(name = "provider_transaction_id", length = 100)
+    private String providerTransactionId;
+
+    /** The description the bank sent, so later bank updates don't overwrite the user's own wording. */
+    @Column(name = "provider_description", length = 200)
+    private String providerDescription;
+
+    /** Set when a transaction the user entered was matched with a bank transaction instead of duplicating it. */
+    @Column(name = "bank_matched_at")
+    private Instant bankMatchedAt;
+
     public Transaction(UUID ownerUserId, TransactionSource source) {
         this.ownerUserId = ownerUserId;
         this.source = source;
@@ -95,8 +107,64 @@ public class Transaction extends BaseEntity {
         this.notes = notes == null || notes.isBlank() ? null : notes.strip();
     }
 
+    /** A new transaction from the bank. */
+    public void importFromBank(String providerTransactionId, String description) {
+        this.providerTransactionId = providerTransactionId;
+        this.providerDescription = truncate(description);
+    }
+
+    /**
+     * The bank changed this transaction (posted, corrected the amount or date). The user's category, notes,
+     * sharing and own description stay; the description follows the bank only while the user hasn't changed it.
+     */
+    public void updateFromBank(String providerTransactionId, BigDecimal amount, TransactionDirection direction,
+            LocalDate date, TransactionStatus status, String bankDescription) {
+        this.providerTransactionId = providerTransactionId;
+        this.amount = MoneyMath.normalize(amount);
+        this.direction = direction;
+        this.transactionDate = date;
+        this.status = status;
+        String incoming = truncate(bankDescription);
+        if (bankDescription != null && (providerDescription == null || providerDescription.equals(description))) {
+            this.description = incoming;
+        }
+        if (bankDescription != null) {
+            this.providerDescription = incoming;
+        }
+    }
+
+    /** A transaction the user entered turned out to be this bank transaction. */
+    public void matchBank(String providerTransactionId, String bankDescription, TransactionStatus status, Instant at) {
+        this.providerTransactionId = providerTransactionId;
+        this.providerDescription = truncate(bankDescription);
+        this.status = status;
+        this.bankMatchedAt = at;
+    }
+
+    public boolean isFromBank() {
+        return providerTransactionId != null;
+    }
+
+    public String getProviderTransactionId() {
+        return providerTransactionId;
+    }
+
+    public Instant getBankMatchedAt() {
+        return bankMatchedAt;
+    }
+
+    private static String truncate(String s) {
+        if (s == null) return null;
+        String t = s.strip();
+        return t.length() <= 200 ? t : t.substring(0, 200);
+    }
+
     public void softDelete(Instant at) {
         this.deletedAt = at;
+    }
+
+    public void restore() {
+        this.deletedAt = null;
     }
 
     public boolean isDeleted() {
