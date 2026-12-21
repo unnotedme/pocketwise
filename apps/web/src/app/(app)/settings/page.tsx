@@ -1,6 +1,7 @@
 'use client';
 
 import { CategoriesSection } from '@/components/settings/categories-section';
+import { NotificationsSection } from '@/components/settings/notifications-section';
 import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
@@ -22,6 +23,15 @@ export default function SettingsPage() {
             <CardDescription>Signed in as {user.email}</CardDescription>
           </CardHeader>
           <ProfileForm user={user} onSaved={setUser} />
+        </Card>
+        <Card id="notifications" className="scroll-mt-24">
+          <CardHeader>
+            <CardTitle>Notifications</CardTitle>
+            <CardDescription>
+              Choose which reminders you get and where. Reminders are gentle nudges, never judgments.
+            </CardDescription>
+          </CardHeader>
+          <NotificationsSection />
         </Card>
         <Card>
           <CardHeader>
