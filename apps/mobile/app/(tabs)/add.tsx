@@ -2,13 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { quickAddSchema, type QuickAddInput } from '@pocketwise/validation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { OptionChips } from '@/components/option-chips';
 import { Button, Card, FormError, Screen, TextField } from '@/components/ui';
 import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/errors';
-import { useCategories, useEverydayAccountId, useInvalidateFinance } from '@/lib/finance';
-import { text } from '@/theme';
+import { useCategories, useEverydayAccountId, useInvalidateFinance, useMyHousehold } from '@/lib/finance';
+import { text, theme } from '@/theme';
 
 export default function AddScreen() {
   const invalidate = useInvalidateFinance();
@@ -16,6 +16,8 @@ export default function AddScreen() {
   const everyday = useEverydayAccountId();
   const [formError, setFormError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  const household = useMyHousehold().data?.household ?? null;
+  const [shared, setShared] = useState(false);
   const { control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<QuickAddInput>({
     resolver: zodResolver(quickAddSchema),
     defaultValues: { amount: '', description: '', categoryId: '', accountId: '' },
@@ -35,6 +37,7 @@ export default function AddScreen() {
         description: v.description,
         categoryId: v.categoryId ?? null,
         accountId: v.accountId ?? everyday,
+        ownership: household && shared ? 'SHARED' : 'PRIVATE',
       });
       await invalidate();
       reset();
@@ -73,6 +76,18 @@ export default function AddScreen() {
         name="categoryId"
         render={({ field }) => <OptionChips label="Category (optional)" options={options} value={field.value ?? ''} onChange={field.onChange} />}
       />
+      {household && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: 44 }}>
+          <Text style={[text.body, { flex: 1 }]} nativeID="share-label">Share with {household.name}</Text>
+          <Switch
+            value={shared}
+            onValueChange={setShared}
+            accessibilityLabel={`Share with ${household.name}`}
+            accessibilityHint="Other members can see it but can’t change it"
+            trackColor={{ true: theme.colors.primary }}
+          />
+        </View>
+      )}
       <Button label="Add expense" onPress={() => void submit()} loading={isSubmitting} />
     </Screen>
   );
