@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { CategoriesSection } from '@/components/settings/categories-section';
+import { DataExport } from '@/components/settings/data-export';
 import { NotificationsSection } from '@/components/settings/notifications-section';
 import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
 import { ProfileForm } from '@/components/settings/profile-form';
@@ -58,6 +59,16 @@ export default function SettingsPage() {
           ) : (
             <ChangePasswordForm />
           )}
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Your data</CardTitle>
+            <CardDescription>
+              Download everything Pocketwise holds about you (profile, accounts, transactions, bills, income, budgets, goals,
+              reminders) as a JSON file. Bank access keys and passwords are never included.
+            </CardDescription>
+          </CardHeader>
+          <DataExport />
         </Card>
         <Card className="border-danger/40">
           <CardHeader>
