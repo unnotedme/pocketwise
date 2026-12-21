@@ -47,3 +47,11 @@ describe('accessible color pairings (WCAG 2.2 AA)', () => {
     expect(contrastRatio(colors.focusRing, colors.background)).toBeGreaterThanOrEqual(AA_UI);
   });
 });
+
+describe('chart series', () => {
+  it('are five distinct fixed slots, income first', async () => {
+    const { chartSeries, chartRoles } = await import('./index');
+    expect(new Set(chartSeries).size).toBe(5);
+    expect(chartRoles).toEqual({ income: chartSeries[0], spending: chartSeries[1] });
+  });
+});
