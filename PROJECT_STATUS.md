@@ -3,7 +3,309 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 1, Milestone 1: Foundation.** Complete; see "Verification" below. Next up: **Phase 2: Personal budgeting.**
+**Phase 7: Beta readiness.** Engineering work done on `feature/phase-7-beta` (stacked on phase 6, which is stacked on
+phase 5). **None of phases 5–7 is merged into `develop` yet.** The beta itself has not started: it needs a deployed
+staging environment, a legal privacy review and the other gates in
+[BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+## Phase 7: Beta readiness (completed features)
+- **Sign in with Google or Apple** (API + web). ID tokens verified against the providers' keys (signature, issuer,
+  audience, expiry, nonce); accounts link by provider subject; verified emails link existing accounts; an account
+  whose email was never confirmed loses its password and sessions when linked. Buttons appear only when client IDs
+  are configured. Password-less accounts delete with a typed DELETE and see how to add a password.
+- **Download my data**: `GET /api/v1/users/me/export` and Settings → Your data.
+- **Security hardening**: Content Security Policy and HSTS on the web app; Dependabot.
+- **Reviews**: [security review](docs/security/SECURITY_REVIEW.md) and a PIPEDA self-assessment in
+  [PRIVACY_AND_COMPLIANCE.md](docs/product/PRIVACY_AND_COMPLIANCE.md). **Neither is an audit or legal advice.**
+- **Infrastructure**: [Terraform for AWS ca-central-1](infrastructure/terraform/README.md).
+- **Beta plan**: [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+### Verification (Phase 7, run 2026-12-21, final for phases 5–7)
+- API: **219 tests passed**, 0 failures (includes 7 social sign-in tests against a local key server and the export test).
+- Packages: types 13, validation 27, design-tokens 26, api-client 12 passed; tsc clean.
+- Web: 43 unit tests passed; lint and tsc clean; production build succeeded. Playwright: 10 passed, 4 skipped
+  (desktop-only flows on the mobile project), with the CSP on; no CSP violations in the browser console.
+- Mobile: 25 tests passed; tsc and lint clean; iOS bundle 1471 modules.
+- Live dev stack: V6 migration applied; `/auth/providers` and `/users/me/export` checked against the running API.
+- `pnpm audit --prod`: 8 moderate advisories, all in mobile build/test tooling (see security review finding 6).
+
+### Phase 7 known gaps
+- **Google/Apple sign-in is not in the mobile app** (needs native modules and provider setup); the API accepts the
+  tokens the native SDKs produce, including Apple's hashed nonce.
+- **Not tested against the real Google or Apple services**: no client IDs here. Tests use a local key server.
+- **Terraform has not been validated, planned or applied** (Terraform isn't installed in this environment).
+- Open security findings: KMS cipher for bank tokens (bank linking off in production), per-instance rate limiter
+  (API pinned to 1 instance), `'unsafe-inline'` scripts in the CSP, no MFA.
+- No penetration test, no lawyer review, no manual screen-reader pass.
+
+## Phase 6: Reports, mobile parity and quality (completed features)
+- **Reports API** `GET /api/v1/reports?month=YYYY-MM&months=1..24`: monthly income and spending (refunds net out,
+  partial month flagged), spending by category with percentages, trends for the top 5 categories, and personal vs
+  shared (household total only shared spending, never another member's private spending). One currency; other
+  currencies are flagged, not converted.
+- **Web Reports page** with accessible SVG charts (see [ACCESSIBILITY.md](docs/development/ACCESSIBILITY.md)).
+- **Mobile**: new Plan tab (budgets in words, add to savings goals), Accounts (add manually), Reports (all numbers
+  in text), and edit/delete for your own transactions (bank amounts stay as reported).
+- **Accessibility**: axe WCAG 2.2 A/AA scan of 12 screens in Playwright, now 0 violations (2 real issues fixed).
+- **Performance** notes and measurements: [PERFORMANCE.md](docs/development/PERFORMANCE.md).
+- **Maestro** flows in `apps/mobile/.maestro` (sign in → plan → reports → accounts; quick add).
+
+### Verification (Phase 6, run 2026-12-20)
+- API: `ReportIntegrationTest` 5/5 passed.
+- Packages: design-tokens 26, types 13, api-client 10 passed; tsc clean.
+- Web: 40 unit tests passed; lint, tsc, production build clean. Playwright: 10 passed, 4 skipped (desktop-only flows
+  on the mobile project), including the new reports flow and the axe scan on desktop and mobile.
+- Mobile: 25 tests passed; tsc and lint clean; iOS bundle built (1471 modules).
+- Reports page looked at in the browser at desktop and 375 px widths with sample data.
+
+### Phase 6 known gaps
+- **Mobile parity is for daily use, not setup.** Mobile can't yet create or edit bills, income sources, budgets,
+  savings goals or categories, or link a bank; those screens point to the web app.
+- **Maestro flows have not been run**: Maestro isn't installed on this machine.
+- **No manual screen-reader pass** yet (VoiceOver/TalkBack); automated checks only.
+- Performance numbers come from a small local data set; no load test yet.
+- Mobile Jest needs `--forceExit` locally: something keeps a handle open after the suites finish (tests pass).
+
+## Phase 5: Reminders and notifications (completed features)
+Setup, channels and what's verified: [docs/development/NOTIFICATIONS.md](docs/development/NOTIFICATIONS.md).
+
+### API
+- Flyway `V5__notifications`: `notifications` (unique per user and idempotency key), `notification_deliveries`
+  (one per channel, retries), `notification_preferences` (overrides of the defaults), `notification_settings` (lead
+  days, quiet hours), `push_subscriptions`.
+- Reminder generator in each user's timezone: bills due within the lead time (autopay worded separately), bills
+  still open after their due date (7 days, not autopay), payday, budgets nearing/over, bank connections needing
+  sign-in. Calm wording, locale-formatted amounts; each user checked at most every 3 hours.
+- Delivery worker: `SKIP LOCKED` lease, backoff 1 m / 5 m / 30 m / 2 h, `FAILED` after 5 attempts, quiet hours honoured,
+  dead push targets removed.
+- Channels: email (confirmed addresses only, settings link in every email), FCM HTTP v1, Web Push (RFC 8291 + VAPID,
+  JDK crypto, allow-listed push services); Resend as an email provider.
+- Endpoints: list, unread count, mark read / all read, preferences GET/PUT, push subscribe/unsubscribe, VAPID key.
+  Account deletion erases all of it.
+
+### Web
+- Bell with unread count (in its accessible name) in the sidebar and mobile header; Notifications page (all/unread,
+  open marks read, mark all read, calm empty state).
+- Settings → Notifications: per-type channel table (unavailable channels disabled with an explanation), bill lead
+  days, quiet hours, "Turn on for this browser" (permission asked only from a click) and a service worker that only
+  opens app paths.
+
+### Mobile
+- Bell on the home screen, Notifications screen (opens the matching tab), Reminder settings (switches, lead days,
+  quiet hours). Android registers its FCM token after an explicit tap; iPhone says push is coming soon. Signing out
+  removes the device token; tapping a notification opens app paths only.
+
+### Shared packages
+- `types`: notification types, preferences, `relativeTime`. `api-client`: `notifications` namespace. `validation`:
+  `notificationSettingsSchema`.
+
+## Verification (Phase 5, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **206 passed**, 0 failed (31 new: 16 integration tests covering generation and idempotency, autopay and past-due wording, payday and budgets, the 3-hour visit rule, read state and ownership, preferences and validation, email only to confirmed addresses, quiet hours, backoff to `FAILED`, push registration incl. rejected endpoints, account deletion; 4 Web Push crypto incl. the RFC 8291 test vector; 4 FCM and 3 Resend against mock servers; 3 quiet-hours and 1 endpoint-allowlist unit tests) |
+| `packages/*` Vitest + `tsc` | **74 passed**; types check clean |
+| Web Vitest + RTL, `eslint`, `tsc --noEmit`, `next build` | **34 passed** (7 new); clean / succeeded |
+| Mobile jest-expo + RNTL, `tsc`, `expo lint`, `expo export --platform ios` | **19 passed** (5 new); clean / bundle succeeded (1466 modules) |
+| Playwright E2E against the live stack (desktop Chromium + Pixel 7) | **7 passed, 3 skipped**. New flow: a bill due tomorrow becomes a reminder within 30 s (dev interval), unread badge, mark all read, email unavailable until confirmed, lead days saved |
+| Visual check (web) | Notifications page and settings reviewed with sample data (bill due tomorrow, autopay, still-open bill, budget at 88%) |
+| FCM, Resend, real browser push delivery | **Not run** (no credentials; the test browser blocks notifications) |
+
+Bugs found and fixed during verification: saving notification settings remounted the form and lost the "saved"
+message; unavailable channels could still be ticked.
+
+## Phase 4: Bank connectivity (completed features)
+Setup and security model: [docs/development/BANK_CONNECTIVITY.md](docs/development/BANK_CONNECTIVITY.md).
+
+### API
+- Flyway `V4__bank_connectivity`: `financial_connections`, `webhook_events`; provider columns on accounts and
+  transactions with dedup keys.
+- Provider port (`BankDataProvider`) with a **development mock bank** (deterministic, labelled test data, refused
+  under `prod`) and a **Plaid adapter** (Link token incl. update mode, public-token exchange, institution name,
+  `/transactions/sync`, item removal, ES256 webhook verification, calm error mapping). Off by default.
+- Access tokens sealed with AES-256-GCM bound to the connection, key ids for rotation; never returned or logged.
+- Sync: per-connection lock, cursor saved after apply, restart on mid-pagination changes, pending→posted in place,
+  single-match merge with manual entries, deleted imports never return, bank balances restated, category hints mapped
+  to default categories, statuses ACTIVE / NEEDS_REAUTH / ERROR.
+- Endpoints: status, link token, connect (verified email + consent), list, sync now (1-minute cooldown), reconnect,
+  disconnect (keep or delete imported data; consent withdrawn), mock-only dev controls, public verified idempotent
+  webhooks, optional 6-hourly scheduled sync. Audited (BANK_CONNECTED / RECONNECTED / DISCONNECTED / ACCESS_REVOKED).
+- Bank fields on imported transactions are locked; linked balances can't be set by hand; account deletion revokes
+  connections at the provider first.
+
+### Web
+- Accounts: "Connect a bank" (hidden when off, disabled until the email is confirmed), consent step, Plaid Link loaded
+  on demand, labelled mock bank, connection cards (status, last sync, attention message, Sync now, Reconnect,
+  Disconnect with keep/remove), "Linked to bank" accounts with "as of last sync" dates.
+- Transactions: Pending and From bank / Confirmed by bank badges; locked bank fields with an explanation.
+- Onboarding step 6 offers connecting a bank instead of typing a balance. Available to spend notes the sync time.
+
+### Mobile
+- Dashboard "Connected banks" card: last sync, test-data label, attention message, Sync now. Activity shows Pending
+  and bank badges. Connecting/reconnecting is web-only for now.
+
+### Shared packages
+- `types`: bank status, connection, sync result, `syncedLabel`; `connectionId`/`availableBalance` on accounts,
+  `fromBank`/`bankMatched` on transactions. `api-client`: `bank` namespace. `validation`: consent schemas.
+
+## Verification (Phase 4, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **175 passed**, 0 failed (35 new: 12 mock-bank integration tests covering connect, consent and verified email, encrypted storage, balances, idempotent sync, pending→posted keeping user edits, manual-entry matching, locked fields, deleted imports, reconnect, disconnect keep/remove, ownership 404s, account deletion; 4 webhook tests for verification-first, duplicates, sync/revoke, unknown items; 5 cipher, 5 Plaid mapping/errors, 5 webhook signature, 4 startup-guard unit tests) |
+| `packages/*` Vitest + `tsc` | **70 passed**; types check clean |
+| Web Vitest + RTL | **27 passed** (6 new: consent required, mock labelled, hidden when off, disabled until verified, attention state, disconnect choice) |
+| Web `eslint`, `tsc --noEmit`, `next build` | Clean / succeeded |
+| Mobile jest-expo + RNTL | **14 passed** (3 new: bank status card) |
+| Mobile `tsc`, `expo lint`, `expo export --platform ios` | Clean / bundle succeeded (1396 modules) |
+| Playwright E2E against the live stack with the mock bank (desktop Chromium + Pixel 7) | **6 passed, 2 skipped** (single-run flows skip the mobile project). New flow: onboarding offers the bank but needs a confirmed email → consent → mock bank → accounts and badges → locked pending transaction → new activity posts pending items → "sign in again" and Reconnect → Disconnect keeping data |
+| Visual check (web, mock bank) | Onboarding step 6, consent and mock dialogs, Accounts, Transactions and the dashboard reviewed; available-to-spend and the two-account total verified by hand |
+| Plaid sandbox | **Not run** (no credentials) |
+
+Bugs found and fixed during verification: account "as of" dates, invitation expiry dates and the sync time used the
+UTC date (showing tomorrow on Halifax evenings); the account-deletion flow failed when the revoked connection was
+written after the eraser had deleted it; Spring Boot 4 has no `RestClient.Builder` bean without its separate module.
+
+## Phase 3: Household & budgets (completed features)
+
+### API
+- Flyway `V3__households_budgets_goals`: households, household_members, household_invitations, budgets,
+  savings_goals, savings_contributions; `ownership` + `household_id` on transactions, bills and income sources.
+- **Households:** create (verified email required), rename, close; one household per user; roles OWNER/MEMBER with
+  at least one owner; invite by email (max 8 incl. pending, 14-day expiry, no token in the email); accept/decline by
+  the verified invitee only; remove member, change role, leave (owner handover, last member closes it). Audited.
+- **Privacy enforcement on every phase 2 resource:** records are private by default; shared records are read-only to
+  other members, with account details withheld; 403 for members who can see a record, 404 for everyone else.
+  `scope=MINE|HOUSEHOLD` on transactions, bills and bill occurrences.
+- **Shared bills:** any member can pay; payments belong to the payer; a responsible member carries the bill in their
+  available-to-spend.
+- **Budgets:** monthly, personal or household, overall or per category; calm progress (on track / getting close / over).
+- **Savings goals:** personal or household; contributions and withdrawals; suggested monthly amount for a target
+  date. **Planned savings now reduce available-to-spend.**
+- **Household summary** and **contribution calculator** (equal, by income, custom percentages, fixed amounts) with
+  the arithmetic, cents allocated by largest remainder.
+- Account deletion leaves the household first and reopens bills the deleted user had paid for others.
+
+### Web
+- Household page (start or join, invitations, members and roles, leave or close, summary, calculator), Budgets page,
+  Savings goals page; all three are now in the nav.
+- "Share with <household>" on transaction, bill and income forms; "Who usually pays it" for shared bills.
+- Transactions and Bills: toggle between your own items and everything shared in the household; other members'
+  shared transactions open as a read-only summary.
+
+### Mobile
+- Household tab (replaces the placeholder): confirm-email prompt, invitations, start a household, shared overview,
+  household budgets and goals, equal and by-income splits.
+- Quick Add can share an expense with the household (off by default).
+
+### Shared packages
+- `types`: Ownership, RecordScope, household, budget, goal and contribution types; sharing fields on phase 2 types.
+- `validation`: household name, invite, budget, goal and goal-contribution schemas.
+- `api-client`: `household`, `budgets` and `goals` namespaces; `scope` on bills and bill occurrences.
+
+## Verification (Phase 3, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **140 passed**, 0 failed (41 new: 25 household integration tests covering membership, privacy per endpoint, shared bills, budgets, goals and the calculator; 16 allocation, monthly-equivalent and calculator unit tests) |
+| `packages/*` Vitest + `tsc` | **68 passed**; types check clean |
+| Web Vitest + RTL | **21 passed** (5 new: share checkbox, calculator, progress bar) |
+| Web `eslint`, `tsc --noEmit`, `next build` | Clean / succeeded (Budgets, Household and Savings routes now real pages) |
+| Mobile jest-expo + RNTL | **11 passed** (4 new: household tab, sharing from Quick Add) |
+| Mobile `tsc`, `expo lint`, `expo export --platform ios` | Clean / bundle succeeded |
+| Playwright E2E against the live stack (desktop Chromium + Pixel 7) | **5 passed, 1 skipped** (the two-person household flow runs on desktop only): register and confirm two users via Mailpit → create household → invite → accept → private and shared expenses and a shared bill → the other member sees only shared items, read-only → calculator splits $90 into $45 / $45 |
+| Visual check with the seeded household (web) | Household summary, calculator (equal and by income), budgets and goals reviewed; totals verified by hand |
+
+Bugs found and fixed during verification: calculator results showed a doubled percent sign; header buttons wrapped
+next to long page descriptions; the seed script filed the demo groceries under the Utilities category.
+
+## Phase 3 known gaps / limitations
+- **Mobile:** inviting, removing members, roles, leaving, budgets and goals editing, custom-percentage and fixed
+  splits, and sharing bills or income are web-only for now. Mobile changes weren't run in the simulator this phase
+  (unit tests and the iOS bundle only).
+- Splitting a single transaction between members (`transaction_splits`) is deferred; whole transactions are shared.
+- No household-scoped calendar yet; the calendar shows your own bills plus shared bills you're responsible for.
+- Budgets are monthly only; no rollover, and the "Reports" half of the old "Budgets & Reports" item moves to phase 6.
+- Invitations are emailed through the dev mail catcher only; no in-app notification until phase 5.
+- Household goals don't reduce anyone's available-to-spend (by design, D18); only personal plans do.
+
+## Phase 2: Personal budgeting (completed features)
+
+### API
+- Flyway `V2__personal_budgeting`: categories (20 seeded system defaults), financial_accounts, transactions,
+  income_sources, income_occurrences, bills, bill_occurrences, bill_payments.
+- **Recurrence engine** (pure Java): once, weekly, biweekly, twice-monthly, monthly, quarterly, annually, irregular;
+  intervals; month-end clamping (31 → last day, leap years); end dates; capped at 1000 dates; 2000–2100 anchors.
+- **Categories:** system and custom, archive and restore; type rules (debits need expense categories; credits may be refunds).
+- **Manual accounts:** computed, signed balances (liabilities negative); "restate balance as of now"; last-4 mask only.
+- **Transactions:** CRUD (soft delete), transfers between accounts, filters (date range, account, category, type,
+  text search, uncategorized), pagination ≤ 100.
+- **Income:** sources with schedules; lazily generated, idempotent paydays; receive (records a credit), mark missed, undo.
+- **Bills:** schedules, stop/resume, per-occurrence amount, partial payments, skip/unskip, undo payment; DUE/OVERDUE
+  derived in the user's timezone. Paying records a linked expense; deleting that transaction undoes the payment.
+- **Dashboard:** balances, available-to-spend with every term exposed, month totals, spending by category, upcoming
+  bills and income, recent transactions. **Calendar:** bills, paydays and daily totals for a range.
+- **Account deletion** now hard-deletes all of the user's financial data in the same transaction.
+- `/actuator/health` no longer depends on the mail server (mail health indicator disabled).
+
+### Web
+- Pages: Dashboard (real data, "How is this calculated?", setup checklist, mark bills paid / income received),
+  Accounts, Transactions (month navigation, search, filters, pagination, add/edit/delete), Income, Bills,
+  Calendar (Sunday-first month grid with an accessible day list), Settings → Categories.
+- Global **Add expense** quick-add (sidebar and mobile header).
+- Onboarding steps 6–8: add an account, income and bills (each skippable); preferences now saved before those steps.
+- Nav: Accounts added; Budgets & Savings marked "Soon" (phase 3).
+- Language follows the brand rules: spending is never shown in red, and overdue bills are labelled "Past due".
+
+### Mobile
+- Home: available-to-spend with an expandable explanation, balances, next payday, month totals and what's coming up.
+- Activity: paginated transaction list. Add: quick-add expense with category chips.
+- Calendar: 30-day agenda of bills and paydays with **Mark paid** / **Received** (native confirm dialog).
+
+### Shared packages
+- `types`: all budgeting wire types, label maps, date helpers (`todayIn`, `monthGrid`, `relativeDay`, `describeSchedule`, …).
+- `validation`: amount parsing (strips `$`, spaces, commas), schedule, transaction, quick-add, account, category, income,
+  bill and payment schemas.
+- `api-client`: categories, accounts, transactions, income, bills, dashboard and calendar namespaces.
+
+## Verification (Phase 2, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **99 passed**, 0 failed (54 phase 1 + 24 recurrence + 21 budgeting integration) |
+| `packages/*` Vitest | **68 passed** (tokens 25, validation 24, types 11, api-client 8) |
+| Web Vitest + RTL | **16 passed** (6 new: money display, available-to-spend explanation, quick-add) |
+| Web `eslint`, `tsc --noEmit`, `next build` | Clean / succeeded (21 routes) |
+| Mobile jest-expo + RNTL | **7 passed** (2 new: quick-add) |
+| Mobile `tsc`, `expo lint`, `expo export --platform ios` | Clean / bundle succeeded |
+| Playwright E2E against the live stack (Docker Postgres, API, Next dev), desktop Chromium + Pixel 7 | **4/4 passed**: auth flow, plus a new budgeting flow (onboarding with account/income/bill → $700 available → quick add → $674.50 → pay rent → bill no longer set aside, balance reduced) |
+| Visual check (screenshots of onboarding, dashboard, calendar, mobile-web dashboard) | Reviewed; arithmetic verified by hand |
+
+Bugs found and fixed during that verification: a bill payment recorded without an account (so the balance didn't move)
+now defaults to the everyday account; form selects lost their default while categories/accounts were loading; a
+reactive form reset could wipe text being typed.
+
+## Running the iOS app locally
+1. `docker compose up -d postgres mailpit`, then the API: `PORT=8088 ./mvnw spring-boot:run` (in `apps/api`).
+2. `apps/mobile/.env.local` (git-ignored): `EXPO_PUBLIC_API_URL=http://localhost:8088`.
+3. `python3 scripts/seed-dev-data.py` creates a demo user and a partner in a shared household "Maple Street",
+   with sample data (local APIs and Mailpit only).
+4. `pnpm --filter @pocketwise/mobile ios` (or `npx expo prebuild -p ios`, then open
+   `apps/mobile/ios/Pocketwise.xcworkspace` in Xcode and press Run while `npx expo start` is running).
+   Needs Xcode selected (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`) and CocoaPods.
+
+## Phase 2 known gaps / limitations
+- **Mobile parity:** mobile can't yet create or edit accounts, income sources or bills, edit or delete transactions,
+  pay a different amount or date, or manage categories. These are web-only for now (planned for phase 6).
+- Mobile now builds with Xcode 26.3 and runs in the iOS Simulator (checked on an iPhone 17 Pro against the local API with
+  demo data; Home numbers verified by hand). Still not run on a physical device, and there are no Maestro flows yet.
+- **Local patch:** `patches/expo-modules-jsi@58.0.24.patch` works around a Swift 6.2 (Xcode 26.3) data-race error in
+  Expo's `expo-modules-jsi`. macOS 15 can't run Xcode 26.4+, which compiles the unpatched code. Drop the patch when
+  upgrading Xcode or Expo.
+- No currency conversion: accounts and transactions in non-default currencies are excluded from dashboard totals (flagged in the UI).
+- The `Idempotency-Key` header is not enforced yet (schedule generation is idempotent by DB constraint).
+- Reminder days are stored on bills, but no reminders are sent until phase 5.
+- No charts library yet: the spending breakdown is an accessible bar list (Recharts arrives with phase 6 reports).
+- Soft-deleted transactions and bills of active users are kept indefinitely; a purge policy is still to be decided.
+- The dev machine was low on disk during this phase (Docker ran out of space once and had to be restarted; ~7.7 GB free).
+
+## Phase 1: Foundation
 
 ## Completed features
 
@@ -45,7 +347,7 @@ _Last updated: 2026-12-20_
 - Login, register and forgot password; single-screen onboarding; profile/settings screen (preferences, sign out).
 - Refresh token in `expo-secure-store`; theme generated from the shared tokens.
 
-## Verification (run on 2026-12-20)
+## Verification (Phase 1, run on 2026-12-20)
 | Check | Result |
 | --- | --- |
 | API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **54 passed**, 0 failed |
@@ -59,11 +361,16 @@ _Last updated: 2026-12-20_
 | `docker compose --profile full build` (API + web images) | Both images built (not yet started and smoke-tested as containers) |
 
 ## Known issues / limitations
+- Bank: Plaid untested against the real sandbox; Plaid production blocked on a KMS cipher; no mobile connect flow; no
+  OAuth-institution redirect page; imported transactions stay locked after disconnecting; bank transactions aren't yet
+  matched to bills or income (bills aren't marked paid automatically). See BANK_CONNECTIVITY.md.
 - The rate limiter runs in-process. Move it to a shared store (e.g. Redis) before running more than one API instance.
 - On anonymous web page loads, session restore calls `/auth/refresh` and gets a 401, which shows as a console error. Planned fix: a non-sensitive "has session" hint cookie.
 - No Content-Security-Policy yet. It needs nonce support in Next.js (other security headers are set).
 - Mobile has no password change, account deletion or email-verification deep link yet (available on web).
-- The mobile app has been bundled but not yet run in a simulator or on a device; no Maestro flows yet.
+- The local API port 8080 may be taken on some machines; run the API with `PORT=8088` and the web app with
+  `POCKETWISE_API_URL=http://localhost:8088` (Playwright then needs only the web app on :3000).
+- The mobile app has not yet been run on a physical device; no Maestro flows yet.
 - Google/Apple sign-in not implemented (planned for phase 7; the data model allows a null password).
 - Terms and Privacy Policy are draft placeholders that need legal review.
 - Sentry is not wired up yet (`SENTRY_DSN` reserved).
@@ -71,18 +378,22 @@ _Last updated: 2026-12-20_
 - Spring Boot warns that springdoc is enabled by default. It is explicitly disabled in the `prod` profile.
 
 ## Outstanding tasks for later phases
-Quick-add expense, household selector and notifications bell in the web header (these depend on phases 2, 3 and 5).
+Notifications bell in the web header (phase 5). A household selector isn't needed while users have one household (A1).
 Everything listed in [docs/development/ROADMAP.md](docs/development/ROADMAP.md) for phases 2–7.
 
 ## Technical decisions
-See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D8). Highlights: modular monolith;
+See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D23). Phase 4 added D19–D23: bank
+linking behind a provider port and off by default, per-connection sealed tokens with rotating keys, the bank's balance
+as the truth for linked accounts, dedup that respects user edits, and webhooks as hints only. Phase 3 added D13–D18: records
+belong to people while plans can belong to a household, clean leaving, token-free invitations, any member pays a
+shared bill with one responsible member, household budgets on default categories, and planned savings plus a
+stateless calculator. Phase 2 added D9–D12: embedded
+recurrence with lazy idempotent occurrences, derived states and balances, conservative available-to-spend, and linked
+payment transactions. Highlights: modular monolith;
 Spring Boot 4.x; JWT + rotating refresh tokens; same-origin web proxy; mobile uses StyleSheet + tokens instead of
 NativeWind; secondary text colour darkened for WCAG AA; VARCHAR + CHECK constraints instead of CHAR/enums.
 
-## Next steps (Phase 2, Personal budgeting)
-1. Recurrence engine (pure Java, exhaustive tests: month-end clamping, leap years, twice-monthly, timezones).
-2. Categories (seeded defaults and custom), manual accounts.
-3. Transactions CRUD with filtering and pagination; quick-add on web and mobile.
-4. Income sources, payday occurrences and confirmation.
-5. Bills, occurrences, status transitions and payments.
-6. Dashboard aggregation (honest balances, available-to-spend with explanation) and calendar.
+## Next steps
+1. Run the Plaid adapter against the real Plaid sandbox with sandbox keys.
+2. Phase 5 (Automation): notifications model, preferences, timezone-aware idempotent scheduler, Resend email, FCM,
+   Web Push, retries; matching bank transactions to bills and income is a good candidate alongside.

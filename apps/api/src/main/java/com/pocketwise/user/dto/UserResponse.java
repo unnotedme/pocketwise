@@ -15,11 +15,14 @@ public record UserResponse(
         String locale,
         BudgetingMode budgetingMode,
         boolean onboardingCompleted,
-        Instant createdAt) {
+        Instant createdAt,
+        /** False for accounts that sign in only with Google or Apple. */
+        boolean hasPassword) {
 
     public static UserResponse from(User user) {
         return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.isEmailVerified(),
                 user.getDefaultCurrency(), user.getTimezone(), user.getLocale(), user.getBudgetingMode(),
-                user.getOnboardingCompletedAt() != null, user.getCreatedAt());
+                user.getOnboardingCompletedAt() != null, user.getCreatedAt(),
+                user.getPasswordHash() != null);
     }
 }

@@ -1,4 +1,7 @@
 packages:
-  - "apps/web"
-  - "apps/mobile"
-  - "packages/*"
+  - apps/web
+  - apps/mobile
+  - packages/*
+
+patchedDependencies:
+  expo-modules-jsi@58.0.24: patches/expo-modules-jsi@58.0.24.patch

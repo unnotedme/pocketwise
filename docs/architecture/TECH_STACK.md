@@ -59,3 +59,86 @@ below WCAG AA's 4.5:1 for body text. Secondary text uses `#5F6B63` (5.14:1). Err
 **D8 — Same-origin web API.** Next.js rewrites `/api/v1/*` to the API, so the refresh cookie stays first-party and
 CORS stays strict. Cookie-authenticated refresh/logout calls must also send `X-Pocketwise-Client`, which a
 cross-site form cannot do.
+
+**D9 — Embedded recurrence, lazy idempotent occurrences.** Schedules live in `recurrence_*` columns on bills and
+income sources (one rule per owner, no orphans). Occurrences are generated on read for the requested window with
+`ON CONFLICT DO NOTHING`; there is no background generator to fail or double-run. Month-based schedules compute each
+date from the anchor month and clamp the day (31 → last day), so a Jan 31 bill lands on Feb 28/29 and back on Mar 31.
+
+**D10 — Derived states and balances.** `DUE`/`OVERDUE` bill states and account balances are computed at read time
+from stored facts (dates, payments, transactions) in the user's timezone. Nothing can drift out of sync and no
+nightly job is required. Revisit balance computation if per-account transaction counts get large (add a snapshot).
+
+**D11 — Available-to-spend is conservative by construction.** Only money already in included accounts counts;
+expected income is never added; bills due before the next payday (and recent overdue bills) are subtracted. Every
+term is returned by the API and shown in a "How is this calculated?" panel. No currency conversion: other
+currencies are excluded and flagged.
+
+**D12 — Bill payments and paydays create linked transactions.** So balances stay correct without double entry.
+The link is enforced both ways: deleting the transaction undoes the payment (synchronous domain event inside the
+same DB transaction), and a linked transaction's amount/direction can't be edited separately. Users can opt out
+("I already recorded it") to avoid double counting.
+
+**D13 — Records belong to people; plans can belong to a household.** Transactions, bills and income sources always
+have one owner and are `PRIVATE` or `SHARED` with the owner's household. Shared records are read-only to other members
+and hide account details. Budgets and savings goals are owned by a person *or* a household, and any member can edit a
+household plan. The household for sharing is always resolved from the caller's membership on the server.
+
+**D14 — Leaving is clean.** When a member leaves, is removed or deletes their account, their shared records become
+private again and shared bills they were responsible for revert to the owner. The longest-standing member is promoted
+if no owner remains; the last member leaving closes the household (soft delete, invitations revoked, plans archived).
+
+**D15 — Invitations without tokens.** An invite is bound to an email address and accepted by the signed-in user whose
+*verified* email matches (PRD A4). The email only links to the household page, so a forwarded email grants nothing.
+
+**D16 — Anyone can pay a shared bill; one person is responsible.** Payments belong to whoever paid them (their account,
+their transaction, shared). `responsible_user_id` decides whose available-to-spend sets the bill aside, so shared bills
+are never subtracted twice. Only the bill's owner can change its amount or skip it.
+
+**D17 — Household budgets track shared spending in default categories.** Custom categories are personal, so a
+household budget may only use system categories, and it counts members' shared debits minus shared refunds.
+
+**D18 — Planned savings and a stateless calculator.** Available-to-spend subtracts, per personal goal, what's left of
+this month's planned contribution (capped at what the goal still needs). Household goals aren't subtracted from anyone.
+The contribution calculator stores nothing: it shows the split with its arithmetic, and couples agree on it themselves.
+
+**D19 — Bank linking is behind a provider port and off by default.** `pocketwise.bank.provider` is `none`, `mock` or
+`plaid`. The mock is deterministic, labelled as test data in every screen and refused under the `prod` profile; Plaid
+production refuses to start without managed keys. Bank connectivity is never required for any feature.
+
+**D20 — Provider tokens are sealed per connection with a rotating local key until KMS exists.** AES-256-GCM with the
+connection id as associated data (a token copied to another row won't decrypt), key id stored per row. A `kms`
+envelope cipher replaces the local key in production.
+
+**D21 — The bank's balance is the truth for linked accounts.** Each sync restates the balance from the bank; imported
+transactions are excluded from the balance arithmetic so nothing is counted twice. Unconfirmed manual entries from the
+last week still count, so a payment the user just recorded isn't forgotten.
+
+**D22 — Deduplicate rather than duplicate, and respect the user's edits.** Unique (account, provider id) including
+deleted rows; pending→posted in place; a single unambiguous match with a manual entry is merged; bank-owned fields
+(amount, date, direction, account) are locked, the rest stays the user's.
+
+**D23 — Webhooks are hints, not data.** A verified webhook only triggers a sync (or a status change); the data always
+comes from the provider API with our cursor, so a missed, repeated or reordered webhook can't corrupt anything.
+
+**D24 — Notifications are an outbox.** A reminder is written once per (user, idempotency key) and each external
+channel gets its own delivery row, claimed with `FOR UPDATE SKIP LOCKED` and a lease. Generation, delivery and
+retries are independent, so a slow email provider never delays the in-app list and restarts never double-send.
+
+**D25 — Push without vendor SDKs on the server.** FCM HTTP v1 is called directly (service-account JWT via Nimbus) and
+Web Push is encrypted with JDK crypto (RFC 8291/8292), avoiding the Firebase Admin SDK and Bouncy Castle. The RFC test
+vector is part of the test suite.
+
+**D26 — Reminders respect the person.** Quiet hours delay everything but the in-app list, email needs a confirmed
+address, push needs an explicit opt-in from a click, and the wording never shames. iPhone push is reported as
+unavailable rather than faked until the Firebase iOS SDK (or an APNs adapter) is added.
+
+**D27 — Charts without a chart library.** Reports are plain SVG with a table view and keyboard tooltips; series colours
+come from a validated `chartSeries` token. Smaller bundle, and accessibility we control.
+
+**D28 — Social sign-in by ID token, no OAuth client secret on the server.** Clients obtain the provider's signed ID token
+(Google Identity Services, Sign in with Apple JS) and the API verifies it against the provider's published keys. Linking
+is by provider subject; emails only link when the provider says they're verified.
+
+**D29 — Infrastructure as Terraform on AWS ca-central-1.** ECS Fargate behind an ALB with WAF, private RDS, KMS and
+Secrets Manager: managed services, Canadian residency, nothing exposed except the load balancer.

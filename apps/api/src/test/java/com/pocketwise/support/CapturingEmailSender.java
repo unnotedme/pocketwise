@@ -13,9 +13,18 @@ public class CapturingEmailSender implements EmailSender {
 
     private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_\\-%]+)");
     private final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
+    private final java.util.concurrent.atomic.AtomicInteger failures = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** The next {@code n} sends throw, as a mail server outage would. */
+    public void failNext(int n) {
+        failures.set(n);
+    }
 
     @Override
     public void send(EmailMessage message) {
+        if (failures.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
+            throw new IllegalStateException("Simulated mail outage");
+        }
         sent.add(message);
     }
 

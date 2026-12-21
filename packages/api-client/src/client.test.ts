@@ -14,6 +14,7 @@ const user: User = {
   budgetingMode: 'PERSONAL',
   onboardingCompleted: false,
   createdAt: '2026-12-20T00:00:00Z',
+  hasPassword: true,
 };
 
 function json(status: number, body?: unknown): Response {
@@ -52,6 +53,26 @@ describe('api client', () => {
     await api.auth.register({ email: 'a@b.co', password: 'x'.repeat(10), displayName: 'A', acceptTerms: true });
     expect(await tokens.getRefreshToken()).toBe('R1');
     expect(fetchMock.mock.calls[0]![1].headers['X-Client-Type']).toBe('mobile');
+  });
+
+  it('social sign-in posts the ID token without auth and stores the session', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(200, auth('A1', 'R1')));
+    const tokens = memoryTokenStore();
+    const api = createApiClient({ baseUrl: 'http://api', clientType: 'mobile', tokens, fetch: fetchMock });
+    await api.auth.social('apple', { idToken: 'T', nonce: 'N', acceptTerms: true });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('http://api/api/v1/auth/social/apple');
+    expect(JSON.parse(init.body)).toEqual({ idToken: 'T', nonce: 'N', acceptTerms: true });
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(await tokens.getRefreshToken()).toBe('R1');
+  });
+
+  it('deletes a password-less account with the DELETE confirmation', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(201, auth('A1', 'R1'))).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: 'http://api', clientType: 'mobile', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.auth.register({ email: 'a@b.co', password: 'x'.repeat(10), displayName: 'A', acceptTerms: true });
+    await api.users.deleteAccount(null);
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual({ confirmation: 'DELETE' });
   });
 
   it('refreshes once on 401 and retries the original request', async () => {
@@ -125,5 +146,61 @@ describe('api client', () => {
     const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const api = createApiClient({ baseUrl: '', clientType: 'web', tokens: memoryTokenStore(), fetch: fetchMock });
     await expect(api.meta.currencies()).rejects.toMatchObject({ code: 'NETWORK_ERROR', status: 0 });
+  });
+});
+
+describe('bank client', () => {
+  it('calls the bank endpoints and only adds deleteImported when asked', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => json(200, {}));
+    const api = createApiClient({ baseUrl: '', clientType: 'web', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.bank.linkToken();
+    await api.bank.linkToken('c1');
+    await api.bank.connect({ publicToken: 'mock-public-1', consent: true });
+    await api.bank.disconnect('c1');
+    await api.bank.disconnect('c1', true);
+    await api.bank.mock('c1', 'new-activity');
+    const calls = fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.body ?? null]);
+    expect(calls).toEqual([
+      ['POST', '/api/v1/bank/link-token', '{}'],
+      ['POST', '/api/v1/bank/link-token', '{"connectionId":"c1"}'],
+      ['POST', '/api/v1/bank/connections', '{"publicToken":"mock-public-1","consent":true}'],
+      ['DELETE', '/api/v1/bank/connections/c1', null],
+      ['DELETE', '/api/v1/bank/connections/c1?deleteImported=true', null],
+      ['POST', '/api/v1/bank/connections/c1/mock/new-activity', null],
+    ]);
+  });
+});
+
+describe('notifications client', () => {
+  it('calls the notification endpoints', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => json(200, {}));
+    const api = createApiClient({ baseUrl: '', clientType: 'web', tokens: memoryTokenStore(), fetch: fetchMock });
+    await api.notifications.list();
+    await api.notifications.list({ unreadOnly: true, page: 1 });
+    await api.notifications.markRead('n1');
+    await api.notifications.markAllRead();
+    await api.notifications.subscribe({ kind: 'FCM', token: 't1', platform: 'IOS' });
+    await api.notifications.unsubscribe('FCM', 't1');
+    await api.reports({ month: '2026-11', months: 12 });
+    const calls = fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.body ?? null]);
+    expect(calls).toEqual([
+      ['GET', '/api/v1/notifications', null],
+      ['GET', '/api/v1/notifications?unreadOnly=true&page=1', null],
+      ['POST', '/api/v1/notifications/n1/read', null],
+      ['POST', '/api/v1/notifications/read-all', null],
+      ['POST', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1","platform":"IOS"}'],
+      ['DELETE', '/api/v1/push-subscriptions', '{"kind":"FCM","token":"t1"}'],
+      ['GET', '/api/v1/reports?month=2026-11&months=12', null],
+    ]);
+  });
+});
+
+describe('query()', () => {
+  it('drops empty values and encodes the rest', async () => {
+    const { query } = await import('./client');
+    expect(query({ from: '2026-12-01', q: 'tim hortons & co', page: 0, accountId: undefined, x: '' })).toBe(
+      '?from=2026-12-01&q=tim+hortons+%26+co&page=0',
+    );
+    expect(query({})).toBe('');
   });
 });

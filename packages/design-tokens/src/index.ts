@@ -82,6 +82,16 @@ export const motion = {
   easing: 'cubic-bezier(0.2, 0, 0, 1)',
 } as const;
 
+/**
+ * Chart series, in fixed order (never cycled; series past five fold into "Other"). The dataviz reference
+ * categorical slots, validated for colour-vision deficiency on light surfaces. Slots 2–5 sit below 3:1 on white,
+ * so every chart pairs them with direct labels and a table view. Single-series bars use `colors.primary`.
+ */
+export const chartSeries = ['#257DE0', '#F47230', '#00B894', '#F2A600', '#EE7FAC'] as const;
+
+/** Income vs spending charts: income is series 1, spending series 2 (identity is also in the labels). */
+export const chartRoles = { income: chartSeries[0], spending: chartSeries[1] } as const;
+
 export const tokens = { colors, spacing, radii, typography, shadows, motion } as const;
 export type Tokens = typeof tokens;
 

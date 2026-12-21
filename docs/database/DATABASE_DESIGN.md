@@ -12,7 +12,7 @@ PostgreSQL 17 · Flyway migrations in `apps/api/src/main/resources/db/migration`
 - Money: `NUMERIC(19,2)` + `currency VARCHAR(3)` (ISO-4217, `CHECK (currency ~ '^[A-Z]{3}$')`).
 - Enums: `VARCHAR` + `CHECK` constraint (portable, easy to extend via migration).
 - Ownership: every financial row has `owner_user_id`; shared rows also carry `household_id`
-  and `ownership = 'SHARED'` (`CHECK (ownership = 'PRIVATE' OR household_id IS NOT NULL)`).
+  and `ownership = 'SHARED'` (`CHECK ((ownership = 'SHARED') = (household_id IS NOT NULL))`). Budgets and goals belong to a user *or* a household.
 - Migration naming: `V{n}__{description}.sql`, strictly chronological; never edit an applied
   migration.
 
@@ -55,36 +55,90 @@ per `(user_id, consent_type)`.
 `id, actor_user_id null, action, entity_type, entity_id, metadata jsonb, ip_hash,
 created_at`. Never stores tokens, passwords or account numbers; IPs stored as salted hashes.
 
+## Implemented (Phase 2) — V2 `personal_budgeting`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| categories | `owner_user_id` null = system default (20 seeded rows, fixed UUIDs `…0101–0115` expense, `…0201–0205` income), name, kind (EXPENSE/INCOME), icon, color, archived_at. Active names unique per owner+kind, case-insensitive (archived_at) |
+| financial_accounts | owner_user_id, name, type (CHEQUING/SAVINGS/CREDIT_CARD/LINE_OF_CREDIT/CASH/INVESTMENT/OTHER), currency, institution_name, mask (`CHECK mask ~ '^[0-9]{4}$'`), opening_balance, opening_date, `balance_recorded_at`, include_in_available, archived_at. `connection_id` / provider columns arrive in phase 4 |
+| transactions | owner_user_id, account_id, transfer_account_id, category_id, description, amount (> 0), currency, direction (DEBIT/CREDIT/TRANSFER), transaction_date, status (PENDING/POSTED), source (MANUAL/BANK_IMPORT/RECURRING/ADJUSTMENT), payment_method, notes, deleted_at. CHECK: transfers need two different accounts and no category. Indexes `(owner_user_id, transaction_date desc)`, `(account_id)` |
+| income_sources | owner_user_id, name, type, amount, currency, amount_basis (NET/GROSS), account_id, category_id, embedded `recurrence_*` columns, active, notes, deleted_at |
+| income_occurrences | income_source_id, expected_date, expected_amount, status (EXPECTED/RECEIVED/MISSED), received_amount, received_on, transaction_id; `UNIQUE(income_source_id, expected_date)`; unique partial index on transaction_id |
+| bills | owner_user_id, name, amount, currency, category_id, account_id, embedded `recurrence_*` columns, autopay, reminder_days_before, status (ACTIVE/CANCELLED), notes, deleted_at |
+| bill_occurrences | bill_id, due_date, amount, status (**UPCOMING/PAID/SKIPPED** stored; DUE/OVERDUE derived); `UNIQUE(bill_id, due_date)` |
+| bill_payments | bill_occurrence_id, owner_user_id, amount (> 0), paid_on, transaction_id null (unique partial index; the account is on the linked transaction) |
+
+Design notes:
+- **Recurrence is embedded** (`recurrence_frequency, recurrence_interval, recurrence_anchor_date, recurrence_day_of_month,
+  recurrence_second_day, recurrence_end_date`) rather than a `recurrence_rules` table: every rule belongs to exactly one
+  bill or income source, and embedding avoids orphan rules and extra joins. Anchor dates are limited to 2000–2100.
+- **Occurrences are generated lazily** for a requested range with `INSERT … ON CONFLICT DO NOTHING`, so concurrent
+  requests and retries never duplicate rows. Editing a schedule, amount or currency deletes unsettled occurrences
+  dated today or later; they regenerate on the next read.
+- **Balances are computed, never stored** (see API spec). Restating a balance updates `opening_balance`,
+  `opening_date` and `balance_recorded_at`.
+- **DUE/OVERDUE are derived** from the user's timezone at read time, so no scheduler is needed to flip statuses.
+
+## Implemented (Phase 3) — V3 `households_budgets_goals`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `households` | name, currency, created_by_user_id, deleted_at (soft delete when closed or the last member leaves) |
+| `household_members` | household_id, user_id, role OWNER/MEMBER, status ACTIVE/LEFT/REMOVED, joined_at, ended_at; **partial unique index on user_id where ACTIVE** (one household per user, PRD A1) |
+| `household_invitations` | household_id, email (lower-cased), invited_by_user_id, status PENDING/ACCEPTED/DECLINED/REVOKED, expires_at; unique PENDING per (household, email). No token: matched to the invitee's verified email. EXPIRED is derived |
+| `transactions`, `bills`, `income_sources` | + `ownership` PRIVATE/SHARED, `household_id`; `CHECK ((ownership = 'SHARED') = (household_id IS NOT NULL))`; transactions: shared ⇒ not a transfer; bills: `responsible_user_id` (shared only) |
+| `budgets` | owner_user_id XOR household_id, category_id (null = all spending), amount, currency, warn_at_percent, archived_at; unique active budget per scope + category (`COALESCE` on the null category) |
+| `savings_goals` | owner_user_id XOR household_id, name, target_amount, currency, target_date, planned_monthly_contribution, archived_at |
+| `savings_contributions` | goal_id, user_id (null after account deletion), signed non-zero amount, contributed_on, note |
+
+- Saved amounts are the sum of contributions, never stored. Goal and budget progress is computed on read.
+- Leaving a household (or being removed) sets your shared records back to PRIVATE and hands back bills you were
+  responsible for; household budgets and goals stay with the household and are archived if it closes.
+
+## Implemented (Phase 4) — V4 `bank_connectivity`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `financial_connections` | owner_user_id, provider MOCK/PLAID, provider_item_id (**unique per provider**), institution_name, `encrypted_access_token` BYTEA (AES-256-GCM: 12-byte IV + ciphertext + tag, connection id as AAD), token_key_id, status ACTIVE/NEEDS_REAUTH/ERROR/REVOKED, sync_cursor, last_synced_at, last_sync_attempt_at, last_error_code, revoked_at. CHECK: revoked ⇔ no token. Deleted with the user's data |
+| `financial_accounts` | + connection_id (FK, SET NULL), provider_account_id, available_balance; CHECK both-or-neither; unique (connection_id, provider_account_id) |
+| `transactions` | + provider_transaction_id, provider_description, bank_matched_at; **unique (account_id, provider_transaction_id) including soft-deleted rows**, so a deleted import is never re-imported |
+| `webhook_events` | provider, payload_sha256, event_type, provider_item_id, status RECEIVED/PROCESSED/IGNORED/FAILED; **unique (provider, payload_sha256)** for idempotency. Stores no payload |
+
+- A linked account's balance is the bank's (`opening_balance` restated each sync); the balance query skips imported
+  transactions and counts the account's unconfirmed manual entries from the last 7 days.
+
+## Implemented (Phase 5) — V5 `notifications`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `notifications` | user_id (CASCADE), type CHECK, idempotency_key, title ≤160, body ≤500, link (app path CHECK), in_app, created_at, read_at. **Unique (user_id, idempotency_key)**; partial indexes for the list and unread count |
+| `notification_deliveries` | notification_id, user_id, channel EMAIL/PUSH/WEB_PUSH, status PENDING/SENT/FAILED/SKIPPED, attempts, next_attempt_at (lease and backoff), last_error (short code), sent_at. **Unique (notification_id, channel)**; partial index on pending |
+| `notification_preferences` | PK (user_id, type, channel IN_APP/EMAIL/PUSH/WEB_PUSH), enabled. Only differences from the defaults are stored |
+| `notification_settings` | user_id PK, bill_lead_days 0–14, quiet_start/quiet_end (both or neither), last_checked_at |
+| `push_subscriptions` | user_id, kind FCM/WEB_PUSH, token (device token or endpoint), p256dh/auth_secret (Web Push only, CHECK), platform. **Unique (kind, token)** |
+
+## Implemented (Phase 7) — V6 `social_sign_in`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `user_identities` | user_id (CASCADE), provider GOOGLE/APPLE, subject (the provider's stable account id, never the email), created_at, last_used_at. **Unique (provider, subject)**. Deleted on account deletion |
+
+`users.password_hash` was already nullable; Google/Apple-only accounts have none.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
 | --- | --- | --- |
-| households | 3 | name, owner via members, default_currency, deleted_at |
-| household_members | 3 | household_id, user_id, role (OWNER/MEMBER), status, joined_at; `UNIQUE(household_id,user_id)`; partial unique on user_id where active (A1) |
-| household_invitations | 3 | household_id, email, invited_by, token_hash, status (PENDING/ACCEPTED/DECLINED/REVOKED/EXPIRED), expires_at |
-| financial_connections | 4 | owner_user_id, provider, provider_item_id (unique per provider), encrypted_access_token (bytea), key_id, status, last_synced_at, sync_cursor |
-| financial_accounts | 2/4 | owner_user_id, connection_id null (manual accounts allowed), provider_account_id, name, mask (last 4 only), type, currency, current/available balance NUMERIC, include_in_available |
-| recurrence_rules | 2 | frequency (WEEKLY/BIWEEKLY/TWICE_MONTHLY/MONTHLY/QUARTERLY/ANNUALLY/IRREGULAR), interval, anchor_date, day_of_month, second_day_of_month, end_date |
-| income_sources | 2 | owner_user_id, household_id null, type, name, amount, currency, amount_basis (GROSS/NET), recurrence_rule_id, account_id, active, share_with_household |
-| income_occurrences | 2 | income_source_id, expected_date, expected_amount, status (EXPECTED/RECEIVED/MISSED), received_amount, received_at, transaction_id; `UNIQUE(income_source_id, expected_date)` |
-| categories | 2 | owner_user_id null (null = system default), household_id null, name, icon, color, kind (EXPENSE/INCOME), archived |
-| transactions | 2 | owner_user_id, household_id, account_id, category_id, description, amount, currency, direction (DEBIT/CREDIT), transaction_date, ownership, source, status (PENDING/POSTED/VOID), payment_method, notes, provider_transaction_id, deleted_at; `UNIQUE(account_id, provider_transaction_id)` for dedup; indexes `(owner_user_id, transaction_date desc)`, `(household_id, transaction_date desc)` |
-| transaction_splits | 3 | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
-| transaction_matches | 2/4 | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
-| bills | 2 | owner_user_id, household_id, name, amount, currency, category_id, recurrence_rule_id, ownership, responsible_user_id, account_id, autopay, reminder_days_before, status (ACTIVE/CANCELLED) |
-| bill_occurrences | 2 | bill_id, due_date, amount, status (UPCOMING/DUE/PAID/OVERDUE/SKIPPED/CANCELLED); `UNIQUE(bill_id, due_date)` |
-| bill_payments | 2 | bill_occurrence_id, transaction_id null, amount, paid_on, recorded_by |
-| budgets | 2 | owner_user_id, household_id, scope (PERSONAL/HOUSEHOLD), period (MONTHLY), period_start, amount, currency, warning_threshold_pct |
-| budget_categories | 2 | budget_id, category_id, amount |
-| savings_goals | 2 | owner_user_id, household_id, name, target_amount, current_amount, target_date, monthly_contribution |
-| reminders | 5 | owner_user_id, type, entity_type/id, scheduled_for, status |
-| notifications | 5 | user_id, type, channel, title, body, idempotency_key UNIQUE, status (PENDING/SENT/FAILED/READ), attempts, next_attempt_at, sent_at, read_at |
-| notification_preferences | 5 | user_id, type, channel, enabled, lead_days, quiet hours; `UNIQUE(user_id,type,channel)` |
-| webhook_events | 4 | provider, provider_event_id, payload_hash, received_at, processed_at, status; `UNIQUE(provider, provider_event_id)` for idempotency |
+| transaction_splits | later | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
+| transaction_matches | later | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
 
 ## Data retention & deletion
 
-Account deletion: revoke tokens, anonymize `users` PII (email → `deleted+{id}@invalid`,
-display name cleared), hard-delete private financial data in a background job after a short
-grace period, transfer or delete shared household data according to household rules, and
-retain audit records with the actor reference only. Documented in the privacy notes.
+Account deletion (implemented): in one transaction, revoke tokens, anonymize `users` PII
+(email → `deleted+{id}@invalid`, display name cleared) and **immediately hard-delete** the user's
+financial data (bill payments → occurrences → bills, income occurrences → sources, transactions,
+accounts, custom categories, notifications, notification settings and push subscriptions; `FinancialDataEraser`). There is no grace period, so deletion cannot be
+undone. Audit records are retained with the actor reference only. With phase 3, deletion first leaves the household
+(shared records become private, ownership passes on, a lone household closes); other members' bill occurrences that
+were paid by the deleted user are reopened; personal budgets and goals are deleted, while their contributions to
+household goals stay with the household, unattributed.

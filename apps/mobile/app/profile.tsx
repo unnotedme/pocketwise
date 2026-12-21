@@ -20,7 +20,7 @@ export default function ProfileScreen() {
   if (!user) return null;
 
   return (
-    <Screen>
+    <Screen underHeader>
       <Card>
         <Text style={text.heading}>{user.displayName}</Text>
         <Text style={text.muted}>{user.email}</Text>
@@ -55,6 +55,7 @@ export default function ProfileScreen() {
           }}
         />
       </Card>
+      <Button label="Reminder settings" variant="secondary" onPress={() => router.push('/notification-settings')} />
       <Button
         label="Sign out"
         variant="secondary"

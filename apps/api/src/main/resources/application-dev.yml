@@ -4,6 +4,20 @@ pocketwise:
     secret: ${POCKETWISE_JWT_SECRET:ZGV2LW9ubHktcG9ja2V0d2lzZS1qd3Qtc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkw}
   cookie-secure: ${POCKETWISE_COOKIE_SECURE:false}
   audit-ip-salt: ${POCKETWISE_AUDIT_IP_SALT:dev-only-salt}
+  bank:
+    # The development mock bank: fake data, no credentials. Set POCKETWISE_BANK_PROVIDER=plaid to use Plaid sandbox.
+    provider: ${POCKETWISE_BANK_PROVIDER:mock}
+    token-keys:
+      # Dev-only key (not a secret). Never reuse outside local development.
+      k1: ${POCKETWISE_BANK_TOKEN_KEY:ZGV2LW9ubHktYmFuay10b2tlbi1rZXktMzJieXRlcyE=}
+  notifications:
+    # Look for due reminders every 30 s locally (15 min in production) so they're quick to try out.
+    generator-interval: PT30S
+    web-push:
+      # Dev-only VAPID key pair (not a secret) so browser notifications work on localhost. Never reuse elsewhere.
+      public-key: ${WEB_PUSH_VAPID_PUBLIC_KEY:BD5AkDDsO79EMQQaoMhXKHG3R3WOQGFqj6Px-jOPIXiRDrO8F3fELCohFmgGbxMbC7vLE59Iredk8OSqc9khnP8}
+      private-key: ${WEB_PUSH_VAPID_PRIVATE_KEY:W8rm_7bMhl_pVVKGbiJvPkkXc9t9D-cfU7FY7A0LBFk}
+      subject: mailto:dev@pocketwise.local
   cors-allowed-origins: ${POCKETWISE_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8081}
 logging:
   level:

@@ -1,5 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+import { CategoriesSection } from '@/components/settings/categories-section';
+import { DataExport } from '@/components/settings/data-export';
+import { NotificationsSection } from '@/components/settings/notifications-section';
 import { ChangePasswordForm, DeleteAccountDialog } from '@/components/settings/security-section';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
@@ -22,12 +26,49 @@ export default function SettingsPage() {
           </CardHeader>
           <ProfileForm user={user} onSaved={setUser} />
         </Card>
+        <Card id="notifications" className="scroll-mt-24">
+          <CardHeader>
+            <CardTitle>Notifications</CardTitle>
+            <CardDescription>
+              Choose which reminders you get and where. Reminders are gentle nudges, never judgments.
+            </CardDescription>
+          </CardHeader>
+          <NotificationsSection />
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Categories</CardTitle>
+            <CardDescription>Group your spending and income the way that makes sense to you.</CardDescription>
+          </CardHeader>
+          <CategoriesSection />
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle>Password</CardTitle>
-            <CardDescription>Changing your password signs you out on other devices.</CardDescription>
+            <CardDescription>
+              {user?.hasPassword === false
+                ? 'You sign in with Google or Apple, so there’s no Pocketwise password on this account.'
+                : 'Changing your password signs you out on other devices.'}
+            </CardDescription>
           </CardHeader>
-          <ChangePasswordForm />
+          {user?.hasPassword === false ? (
+            <p className="text-sm">
+              To add one, use <Link href="/forgot-password" className="text-primary underline underline-offset-4">Forgot password</Link> with{' '}
+              {user.email}; we’ll email you a link to set it.
+            </p>
+          ) : (
+            <ChangePasswordForm />
+          )}
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Your data</CardTitle>
+            <CardDescription>
+              Download everything Pocketwise holds about you (profile, accounts, transactions, bills, income, budgets, goals,
+              reminders) as a JSON file. Bank access keys and passwords are never included.
+            </CardDescription>
+          </CardHeader>
+          <DataExport />
         </Card>
         <Card className="border-danger/40">
           <CardHeader>

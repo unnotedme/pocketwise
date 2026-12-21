@@ -11,6 +11,7 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'activity', title: 'Activity', icon: 'swap-vertical-outline' },
   { name: 'add', title: 'Add', icon: 'add-circle-outline' },
   { name: 'calendar', title: 'Calendar', icon: 'calendar-outline' },
+  { name: 'plan', title: 'Plan', icon: 'pie-chart-outline' },
   { name: 'household', title: 'Household', icon: 'people-outline' },
 ];
 

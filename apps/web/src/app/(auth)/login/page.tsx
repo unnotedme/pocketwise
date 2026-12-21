@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
+import { SocialSignIn } from '@/components/auth/social-sign-in';
 import { useAuth } from '@/lib/auth-context';
 
 function safeNext(next: string | null): string {
@@ -22,12 +23,13 @@ function LoginContent() {
       {params.get('reset') === '1' && (
         <p role="status" className="mb-4 rounded-md bg-primary-light/60 p-3 text-sm">Your password was updated. Sign in with your new password.</p>
       )}
+      <SocialSignIn onSuccess={(user) => router.replace(user.onboardingCompleted ? safeNext(params.get('next')) : '/onboarding')} />
       <LoginForm
         onSubmit={login}
         onSuccess={(user) => router.replace(user.onboardingCompleted ? safeNext(params.get('next')) : '/onboarding')}
       />
       <p className="mt-6 text-center text-sm text-text-secondary">
-        New to Pocketwise? <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">Create an account</Link>
+        New to Pocketwise? <Link href="/register" className="font-medium text-primary underline underline-offset-4 hover:decoration-2">Create an account</Link>
       </p>
     </>
   );

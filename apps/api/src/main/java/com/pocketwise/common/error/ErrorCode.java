@@ -13,8 +13,10 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "You do not have access to this resource"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "Resource not found"),
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "An account with this email already exists"),
+    ALREADY_EXISTS(HttpStatus.CONFLICT, "This already exists"),
     BUSINESS_RULE_VIOLATION(HttpStatus.UNPROCESSABLE_CONTENT, "The request could not be processed"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Please wait a moment and try again."),
+    PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "Your bank connection service isn't responding. Please try again in a few minutes."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side");
 
     private final HttpStatus status;

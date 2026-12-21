@@ -39,11 +39,13 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_POST = {
         "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
-        "/api/v1/auth/verify-email", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"
+        "/api/v1/auth/verify-email", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password",
+        "/api/v1/auth/social/*",
+        "/api/v1/webhooks/*"
     };
 
     private static final String[] PUBLIC_GET = {
-        "/api/v1/meta/**", "/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**",
+        "/api/v1/meta/**", "/api/v1/auth/providers", "/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**",
         "/swagger-ui.html"
     };
 

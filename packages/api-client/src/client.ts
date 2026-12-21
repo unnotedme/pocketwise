@@ -1,5 +1,29 @@
 import type {
+  SocialProvider,
+  SocialSignInRequest,
+  Account,
+  AuthProviders,
   AuthResponse,
+  Bill,
+  BillOccurrence,
+  BillRequest,
+  CalendarRange,
+  Category,
+  CreateAccountRequest,
+  CreateCategoryRequest,
+  Dashboard,
+  IncomeOccurrence,
+  IncomeSource,
+  IncomeSourceRequest,
+  LocalDate,
+  Page,
+  PayBillRequest,
+  ReceiveIncomeRequest,
+  Transaction,
+  TransactionFilter,
+  TransactionRequest,
+  UpdateAccountRequest,
+  UpdateCategoryRequest,
   ChangePasswordRequest,
   ConsentState,
   ConsentType,
@@ -8,6 +32,27 @@ import type {
   RegisterRequest,
   UpdateProfileRequest,
   User,
+  Budget,
+  BudgetRequest,
+  ContributionRequest,
+  ContributionResult,
+  ContributionToGoalRequest,
+  GoalRequest,
+  HouseholdRole,
+  HouseholdSummary,
+  MyHousehold,
+  RecordScope,
+  SavingsGoal,
+  BankConnection,
+  BankStatus,
+  BankSyncResult,
+  NotificationPage,
+  Report,
+  NotificationPreferences,
+  NotificationPreferencesRequest,
+  PushSubscriptionRequest,
+  ConnectBankRequest,
+  LinkTokenResponse,
 } from '@pocketwise/types';
 import { ApiError } from './errors';
 
@@ -36,7 +81,19 @@ export interface ApiClientOptions {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/** Builds a query string from defined values only (never put personal data in URLs). */
+export function query(params: object): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
 interface RequestOptions {
+  /** Return the body as text instead of parsing JSON (exports keep their exact formatting). */
+  asText?: boolean;
   body?: unknown;
   auth?: boolean;
   /** Internal: prevents infinite refresh loops. */
@@ -88,6 +145,7 @@ export function createApiClient(options: ApiClientOptions) {
     }
     if (response.status === 204 || response.status === 202) return undefined as T;
     const text = await response.text();
+    if (opts.asText) return text as T;
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
@@ -133,6 +191,11 @@ export function createApiClient(options: ApiClientOptions) {
         storeSession(await raw<AuthResponse>('POST', '/auth/register', { body, auth: false })),
       login: async (body: LoginRequest) =>
         storeSession(await raw<AuthResponse>('POST', '/auth/login', { body, auth: false })),
+      /** Which of Google / Apple sign-in are configured on this server. */
+      providers: () => raw<AuthProviders>('GET', '/auth/providers', { auth: false }),
+      /** Sign in (or create an account) with a provider's ID token. */
+      social: async (provider: SocialProvider, body: SocialSignInRequest) =>
+        storeSession(await raw<AuthResponse>('POST', `/auth/social/${provider}`, { body, auth: false })),
       /** Restores a session on app start. Resolves to the user, or null when signed out. */
       restore: async (): Promise<User | null> => {
         const ok = await refreshSession();
@@ -158,14 +221,133 @@ export function createApiClient(options: ApiClientOptions) {
       completeOnboarding: () => raw<User>('POST', '/users/me/onboarding/complete'),
       changePassword: async (body: ChangePasswordRequest) =>
         storeSession(await raw<AuthResponse>('PUT', '/users/me/password', { body })),
-      deleteAccount: async (password: string) => {
-        await raw<void>('DELETE', '/users/me', { body: { password } });
+      /** Pass the password, or null for accounts that sign in only with Google or Apple (sends DELETE instead). */
+      deleteAccount: async (password: string | null) => {
+        await raw<void>('DELETE', '/users/me', { body: password === null ? { confirmation: 'DELETE' } : { password } });
         await clearSession();
       },
+      /** Everything Pocketwise holds about you, as a JSON document (text, unparsed). */
+      exportData: () => raw<string>('GET', '/users/me/export', { asText: true }),
       consents: () => raw<ConsentState[]>('GET', '/users/me/consents'),
       recordConsent: (type: ConsentType, granted: boolean, version: string) =>
         raw<ConsentState[]>('POST', '/users/me/consents', { body: { type, granted, version } }),
     },
+    categories: {
+      list: () => raw<Category[]>('GET', '/categories'),
+      create: (body: CreateCategoryRequest) => raw<Category>('POST', '/categories', { body }),
+      update: (id: string, body: UpdateCategoryRequest) => raw<Category>('PATCH', `/categories/${id}`, { body }),
+    },
+    accounts: {
+      list: () => raw<Account[]>('GET', '/accounts'),
+      create: (body: CreateAccountRequest) => raw<Account>('POST', '/accounts', { body }),
+      update: (id: string, body: UpdateAccountRequest) => raw<Account>('PATCH', `/accounts/${id}`, { body }),
+      setBalance: (id: string, currentBalance: string) =>
+        raw<Account>('PUT', `/accounts/${id}/balance`, { body: { currentBalance } }),
+    },
+    transactions: {
+      list: (filter: TransactionFilter = {}) => raw<Page<Transaction>>('GET', `/transactions${query(filter)}`),
+      get: (id: string) => raw<Transaction>('GET', `/transactions/${id}`),
+      create: (body: TransactionRequest) => raw<Transaction>('POST', '/transactions', { body }),
+      update: (id: string, body: TransactionRequest) => raw<Transaction>('PUT', `/transactions/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/transactions/${id}`),
+    },
+    income: {
+      sources: () => raw<IncomeSource[]>('GET', '/income-sources'),
+      create: (body: IncomeSourceRequest) => raw<IncomeSource>('POST', '/income-sources', { body }),
+      update: (id: string, body: IncomeSourceRequest) => raw<IncomeSource>('PUT', `/income-sources/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/income-sources/${id}`),
+      occurrences: (from: LocalDate, to: LocalDate) =>
+        raw<IncomeOccurrence[]>('GET', `/income-occurrences${query({ from, to })}`),
+      receive: (id: string, body: ReceiveIncomeRequest = {}) =>
+        raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/receive`, { body }),
+      miss: (id: string) => raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/miss`),
+      reset: (id: string) => raw<IncomeOccurrence>('POST', `/income-occurrences/${id}/reset`),
+    },
+    bills: {
+      list: (scope: RecordScope = 'MINE') => raw<Bill[]>('GET', `/bills${query({ scope })}`),
+      create: (body: BillRequest) => raw<Bill>('POST', '/bills', { body }),
+      update: (id: string, body: BillRequest) => raw<Bill>('PUT', `/bills/${id}`, { body }),
+      cancel: (id: string) => raw<Bill>('POST', `/bills/${id}/cancel`),
+      reactivate: (id: string) => raw<Bill>('POST', `/bills/${id}/reactivate`),
+      remove: (id: string) => raw<void>('DELETE', `/bills/${id}`),
+      occurrences: (from: LocalDate, to: LocalDate, scope: RecordScope = 'MINE') =>
+        raw<BillOccurrence[]>('GET', `/bill-occurrences${query({ from, to, scope })}`),
+      changeAmount: (id: string, amount: string) =>
+        raw<BillOccurrence>('PATCH', `/bill-occurrences/${id}`, { body: { amount } }),
+      pay: (id: string, body: PayBillRequest = {}) =>
+        raw<BillOccurrence>('POST', `/bill-occurrences/${id}/payments`, { body }),
+      undoPayment: (paymentId: string) => raw<BillOccurrence>('DELETE', `/bill-payments/${paymentId}`),
+      skip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/skip`),
+      unskip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/unskip`),
+    },
+    household: {
+      mine: () => raw<MyHousehold>('GET', '/household'),
+      create: (name: string) => raw<MyHousehold>('POST', '/household', { body: { name } }),
+      rename: (name: string) => raw<MyHousehold>('PATCH', '/household', { body: { name } }),
+      dissolve: () => raw<MyHousehold>('DELETE', '/household'),
+      leave: () => raw<MyHousehold>('POST', '/household/leave'),
+      invite: (email: string) => raw<MyHousehold>('POST', '/household/invitations', { body: { email } }),
+      revokeInvitation: (id: string) => raw<MyHousehold>('DELETE', `/household/invitations/${id}`),
+      accept: (id: string) => raw<MyHousehold>('POST', `/household-invitations/${id}/accept`),
+      decline: (id: string) => raw<MyHousehold>('POST', `/household-invitations/${id}/decline`),
+      removeMember: (userId: string) => raw<MyHousehold>('DELETE', `/household/members/${userId}`),
+      setRole: (userId: string, role: HouseholdRole) =>
+        raw<MyHousehold>('PUT', `/household/members/${userId}/role`, { body: { role } }),
+      summary: () => raw<HouseholdSummary>('GET', '/household/summary'),
+      contributions: (body: ContributionRequest) =>
+        raw<ContributionResult>('POST', '/household/contributions', { body }),
+    },
+    budgets: {
+      /** month: YYYY-MM, default this month. */
+      list: (month?: string) => raw<Budget[]>('GET', `/budgets${query({ month })}`),
+      create: (body: BudgetRequest) => raw<Budget>('POST', '/budgets', { body }),
+      update: (id: string, body: BudgetRequest) => raw<Budget>('PUT', `/budgets/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/budgets/${id}`),
+    },
+    goals: {
+      list: () => raw<SavingsGoal[]>('GET', '/savings-goals'),
+      create: (body: GoalRequest) => raw<SavingsGoal>('POST', '/savings-goals', { body }),
+      update: (id: string, body: GoalRequest) => raw<SavingsGoal>('PUT', `/savings-goals/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/savings-goals/${id}`),
+      contribute: (id: string, body: ContributionToGoalRequest) =>
+        raw<SavingsGoal>('POST', `/savings-goals/${id}/contributions`, { body }),
+      removeContribution: (id: string) => raw<SavingsGoal>('DELETE', `/savings-contributions/${id}`),
+    },
+    bank: {
+      status: () => raw<BankStatus>('GET', '/bank/status'),
+      /** connectionId: repair an existing connection (the provider's update mode). */
+      linkToken: (connectionId?: string) =>
+        raw<LinkTokenResponse>('POST', '/bank/link-token', { body: connectionId ? { connectionId } : {} }),
+      connect: (body: ConnectBankRequest) => raw<BankConnection>('POST', '/bank/connections', { body }),
+      connections: () => raw<BankConnection[]>('GET', '/bank/connections'),
+      sync: (id: string) => raw<BankSyncResult>('POST', `/bank/connections/${id}/sync`),
+      /** Call after the user finished the provider's sign-in again. */
+      reconnected: (id: string) => raw<BankConnection>('POST', `/bank/connections/${id}/reconnect`),
+      disconnect: (id: string, deleteImported = false) =>
+        raw<void>('DELETE', `/bank/connections/${id}${query({ deleteImported: deleteImported || undefined })}`),
+      /** Development mock bank only (404 with a real provider). */
+      mock: (id: string, action: 'new-activity' | 'require-login') =>
+        raw<BankSyncResult>('POST', `/bank/connections/${id}/mock/${action}`),
+    },
+    notifications: {
+      list: (params: { unreadOnly?: boolean; page?: number; size?: number } = {}) =>
+        raw<NotificationPage>('GET', `/notifications${query({ ...params, unreadOnly: params.unreadOnly || undefined })}`),
+      unreadCount: () => raw<{ unreadCount: number }>('GET', '/notifications/unread-count'),
+      markRead: (id: string) => raw<void>('POST', `/notifications/${id}/read`),
+      markAllRead: () => raw<void>('POST', '/notifications/read-all'),
+      preferences: () => raw<NotificationPreferences>('GET', '/notification-preferences'),
+      updatePreferences: (body: NotificationPreferencesRequest) =>
+        raw<NotificationPreferences>('PUT', '/notification-preferences', { body }),
+      /** 404 (ApiError NOT_FOUND) when browser notifications aren't configured on the server. */
+      webPushKey: () => raw<{ publicKey: string }>('GET', '/notifications/web-push-key'),
+      subscribe: (body: PushSubscriptionRequest) => raw<void>('POST', '/push-subscriptions', { body }),
+      unsubscribe: (kind: 'FCM' | 'WEB_PUSH', token: string) =>
+        raw<void>('DELETE', '/push-subscriptions', { body: { kind, token } }),
+    },
+    /** month "YYYY-MM" (default: this month), months 1–24 (default 6). */
+    reports: (params: { month?: string; months?: number } = {}) => raw<Report>('GET', `/reports${query(params)}`),
+    dashboard: () => raw<Dashboard>('GET', '/dashboard'),
+    calendar: (from: LocalDate, to: LocalDate) => raw<CalendarRange>('GET', `/calendar${query({ from, to })}`),
     meta: {
       currencies: () => raw<CurrencyOption[]>('GET', '/meta/currencies', { auth: false }),
       timezones: () => raw<string[]>('GET', '/meta/timezones', { auth: false }),

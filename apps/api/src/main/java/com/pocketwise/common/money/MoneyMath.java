@@ -21,6 +21,11 @@ public final class MoneyMath {
         return amount.setScale(SCALE, ROUNDING);
     }
 
+    /** Wire format: plain decimal string with exactly two decimals, e.g. "12.30". */
+    public static String format(BigDecimal amount) {
+        return amount == null ? null : normalize(amount).toPlainString();
+    }
+
     /** Parses a decimal string strictly (no exponent notation, at most 2 decimals). */
     public static BigDecimal parse(String value) {
         if (value == null || !value.matches("-?\\d{1,17}(\\.\\d{1,2})?")) {
@@ -44,6 +49,49 @@ public final class MoneyMath {
         for (int i = 0; i < parts; i++) {
             long share = base + (i < Math.abs(remainder) ? Long.signum(remainder) : 0);
             result[i] = BigDecimal.valueOf(share, SCALE);
+        }
+        return result;
+    }
+
+    /**
+     * Splits {@code total} in proportion to non-negative {@code weights} (largest-remainder method): each
+     * part is rounded down to the cent, then leftover cents go to the parts with the largest remainders
+     * (earlier parts win ties). The parts always sum exactly to the total.
+     */
+    public static BigDecimal[] allocate(BigDecimal total, BigDecimal[] weights) {
+        BigDecimal weightSum = java.util.Arrays.stream(weights).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (weights.length == 0 || weightSum.signum() <= 0
+                || java.util.Arrays.stream(weights).anyMatch(w -> w.signum() < 0)) {
+            throw new IllegalArgumentException("weights must be non-negative with a positive sum");
+        }
+        long cents = normalize(total).movePointRight(SCALE).longValueExact();
+        if (cents < 0) {
+            throw new IllegalArgumentException("total must not be negative");
+        }
+        long[] parts = new long[weights.length];
+        BigDecimal[] remainders = new BigDecimal[weights.length];
+        long assigned = 0;
+        for (int i = 0; i < weights.length; i++) {
+            BigDecimal exact = BigDecimal.valueOf(cents).multiply(weights[i]).divide(weightSum, 10, RoundingMode.DOWN);
+            parts[i] = exact.setScale(0, RoundingMode.DOWN).longValueExact();
+            remainders[i] = exact.subtract(BigDecimal.valueOf(parts[i]));
+            assigned += parts[i];
+        }
+        Integer[] order = new Integer[weights.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, (a, b) -> {
+            int c = remainders[b].compareTo(remainders[a]);
+            return c != 0 ? c : Integer.compare(a, b);
+        });
+        for (int k = 0; assigned < cents; k = (k + 1) % order.length) {
+            parts[order[k]]++;
+            assigned++;
+        }
+        BigDecimal[] result = new BigDecimal[weights.length];
+        for (int i = 0; i < parts.length; i++) {
+            result[i] = BigDecimal.valueOf(parts[i], SCALE);
         }
         return result;
     }

@@ -6,6 +6,7 @@ import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.user.entity.User;
 import com.pocketwise.user.repository.UserRepository;
+import com.pocketwise.user.service.FinancialDataEraser;
 import com.pocketwise.user.service.UserService;
 import java.time.Clock;
 import java.util.UUID;
@@ -22,15 +23,23 @@ public class AccountService {
     private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final FinancialDataEraser financialData;
+    private final com.pocketwise.household.service.HouseholdService households;
+    private final com.pocketwise.bank.service.BankConnectionService bankConnections;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserService userService, SessionService sessions,
-            PasswordEncoder passwordEncoder, AuditService audit, Clock clock) {
+            PasswordEncoder passwordEncoder, AuditService audit, FinancialDataEraser financialData,
+            com.pocketwise.household.service.HouseholdService households,
+            com.pocketwise.bank.service.BankConnectionService bankConnections, Clock clock) {
+        this.households = households;
+        this.bankConnections = bankConnections;
         this.users = users;
         this.userService = userService;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.audit = audit;
+        this.financialData = financialData;
         this.clock = clock;
     }
 
@@ -47,14 +56,21 @@ public class AccountService {
     }
 
     /**
-     * Deletes the account: revokes all sessions and anonymizes personal data immediately.
-     * Financial records added in later milestones are purged by a retention job (see DATABASE_DESIGN.md).
+     * Deletes the account: revokes all sessions, hard-deletes private financial records and anonymizes
+     * personal data, all in one transaction. The audit trail keeps only the actor reference.
      */
     @Transactional
-    public void deleteAccount(UUID userId, String password, String ip) {
+    public void deleteAccount(UUID userId, String password, String confirmation, String ip) {
         User user = userService.requireActive(userId);
-        verifyPassword(user, password);
+        if (user.getPasswordHash() != null) {
+            verifyPassword(user, password == null ? "" : password);
+        } else if (!"DELETE".equals(confirmation)) {
+            throw ApiException.validation("Type DELETE to confirm");
+        }
         sessions.revokeAll(userId);
+        households.leaveOnAccountDeletion(userId);
+        bankConnections.revokeAllForAccountDeletion(userId);
+        financialData.eraseAll(userId);
         user.anonymizeAndDelete(clock.instant());
         users.save(user);
         audit.record(AuditAction.ACCOUNT_DELETED, userId, ip);
