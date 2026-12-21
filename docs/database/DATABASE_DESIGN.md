@@ -107,22 +107,29 @@ Design notes:
 - A linked account's balance is the bank's (`opening_balance` restated each sync); the balance query skips imported
   transactions and counts the account's unconfirmed manual entries from the last 7 days.
 
+## Implemented (Phase 5) — V5 `notifications`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `notifications` | user_id (CASCADE), type CHECK, idempotency_key, title ≤160, body ≤500, link (app path CHECK), in_app, created_at, read_at. **Unique (user_id, idempotency_key)**; partial indexes for the list and unread count |
+| `notification_deliveries` | notification_id, user_id, channel EMAIL/PUSH/WEB_PUSH, status PENDING/SENT/FAILED/SKIPPED, attempts, next_attempt_at (lease and backoff), last_error (short code), sent_at. **Unique (notification_id, channel)**; partial index on pending |
+| `notification_preferences` | PK (user_id, type, channel IN_APP/EMAIL/PUSH/WEB_PUSH), enabled. Only differences from the defaults are stored |
+| `notification_settings` | user_id PK, bill_lead_days 0–14, quiet_start/quiet_end (both or neither), last_checked_at |
+| `push_subscriptions` | user_id, kind FCM/WEB_PUSH, token (device token or endpoint), p256dh/auth_secret (Web Push only, CHECK), platform. **Unique (kind, token)** |
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
 | --- | --- | --- |
 | transaction_splits | later | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
 | transaction_matches | later | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
-| reminders | 5 | owner_user_id, type, entity_type/id, scheduled_for, status |
-| notifications | 5 | user_id, type, channel, title, body, idempotency_key UNIQUE, status (PENDING/SENT/FAILED/READ), attempts, next_attempt_at, sent_at, read_at |
-| notification_preferences | 5 | user_id, type, channel, enabled, lead_days, quiet hours; `UNIQUE(user_id,type,channel)` |
 
 ## Data retention & deletion
 
 Account deletion (implemented): in one transaction, revoke tokens, anonymize `users` PII
 (email → `deleted+{id}@invalid`, display name cleared) and **immediately hard-delete** the user's
 financial data (bill payments → occurrences → bills, income occurrences → sources, transactions,
-accounts, custom categories; `FinancialDataEraser`). There is no grace period, so deletion cannot be
+accounts, custom categories, notifications, notification settings and push subscriptions; `FinancialDataEraser`). There is no grace period, so deletion cannot be
 undone. Audit records are retained with the actor reference only. With phase 3, deletion first leaves the household
 (shared records become private, ownership passes on, a lone household closes); other members' bill occurrences that
 were paid by the deleted user are reopened; personal budgets and goals are deleted, while their contributions to

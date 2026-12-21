@@ -208,11 +208,24 @@ hand: 422; their balance is the bank's as of `balanceStatedAt`); transactions ga
 (bank transactions keep their amount, direction, date, account and pending status: 422 on change); the provider
 `PROVIDER_UNAVAILABLE` error is 502.
 
+## Implemented — Phase 5 (reminders and notifications)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/notifications?unreadOnly=&page=&size=` | Newest first, size ≤ 50; includes `unreadCount` |
+| GET | `/notifications/unread-count` | `{ unreadCount }` |
+| POST | `/notifications/{id}/read` | 204; 404 for someone else's |
+| POST | `/notifications/read-all` | 204 |
+| GET | `/notification-preferences` | Lead days, quiet hours, per-type channel switches and which channels are available (server configured, email confirmed, devices/browsers registered) |
+| PUT | `/notification-preferences` | `billLeadDays` 0–14, `quietStart`/`quietEnd` both or neither, `preferences[]` (unlisted types keep their setting) |
+| POST | `/push-subscriptions` | `{ kind: FCM, token, platform: IOS/ANDROID }` or `{ kind: WEB_PUSH, token: endpoint, p256dh, auth, platform: WEB }`; endpoints must be a known browser push service; idempotent; re-registering moves the token to the caller |
+| DELETE | `/push-subscriptions` | `{ kind, token }` |
+| GET | `/notifications/web-push-key` | VAPID public key; 404 when browser push isn't configured |
+
 ## Planned endpoints
 
 | Area | Endpoints |
 | --- | --- |
 | Transactions | `source`, `status` filters |
 | Calendar | `scope=` parameter, `GET /calendar/upcoming?limit=` |
-| Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `GET/PUT /notification-preferences`, `POST /push-tokens` |
 | Reports | `GET /reports/income-vs-expenses`, `/reports/categories`, `/reports/trends`, `/reports/ownership` |

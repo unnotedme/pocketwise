@@ -37,8 +37,18 @@
   the token, and lets the user keep or delete what was imported. Account deletion revokes connections first.
 - Provider tokens, account numbers and transaction details are not logged; webhook records keep only a body hash.
 
+## Notification privacy (phase 5)
+- Reminders contain personal financial details (a bill's name and amount), so they're shown only to their owner,
+  erased with the account, and their bodies are never logged.
+- Email reminders go only to confirmed addresses and every email links to notification settings; each type and
+  channel can be switched off. Email marketing is a separate matter and isn't sent (CASL review still needed before
+  any promotional email).
+- Push notifications pass through Google (FCM) or the browser vendor's push service; browser payloads are end-to-end
+  encrypted (RFC 8291), FCM payloads are not. Lock-screen previews can show amounts: a "hide amounts on the lock
+  screen" option is an open item.
+
 ## Data residency
-Host in Canadian regions. Sub-processors (email, error monitoring, bank aggregator) must be listed, with
+Host in Canadian regions. Sub-processors (email such as Resend, push services such as Firebase, error monitoring, bank aggregator) must be listed, with
 cross-border transfers disclosed.
 
 ## Open items before beta
