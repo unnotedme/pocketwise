@@ -38,9 +38,14 @@ public class BillController {
     }
 
     @GetMapping("/bills")
-    @Operation(summary = "Bills with their next due date")
-    public List<BillResponse> list() {
-        return service.list(CurrentUser.id());
+    @Operation(summary = "Bills with their next due date (scope=HOUSEHOLD: every member's shared bills)")
+    public List<BillResponse> list(@RequestParam(defaultValue = "MINE") Scope scope) {
+        return service.list(CurrentUser.id(), scope == Scope.HOUSEHOLD);
+    }
+
+    public enum Scope {
+        MINE,
+        HOUSEHOLD
     }
 
     @PostMapping("/bills")
@@ -76,9 +81,11 @@ public class BillController {
     }
 
     @GetMapping("/bill-occurrences")
-    @Operation(summary = "Due dates in a range (at most 400 days), with derived status and payments")
-    public List<BillOccurrenceResponse> occurrences(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-        return service.occurrences(CurrentUser.id(), from, to);
+    @Operation(summary = "Due dates in a range (at most 400 days), with derived status and payments. MINE: bills you "
+            + "own or are responsible for; HOUSEHOLD: all shared bills")
+    public List<BillOccurrenceResponse> occurrences(@RequestParam LocalDate from, @RequestParam LocalDate to,
+            @RequestParam(defaultValue = "MINE") Scope scope) {
+        return service.occurrences(CurrentUser.id(), from, to, scope == Scope.HOUSEHOLD);
     }
 
     @PatchMapping("/bill-occurrences/{id}")
@@ -89,7 +96,8 @@ public class BillController {
 
     @PostMapping("/bill-occurrences/{id}/payments")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Record a full or partial payment (records an expense transaction by default)")
+    @Operation(summary = "Record a full or partial payment (records an expense transaction by default). "
+            + "Any household member may pay a shared bill.")
     public BillOccurrenceResponse pay(@PathVariable UUID id, @Valid @RequestBody(required = false) PayBillRequest body) {
         return service.pay(CurrentUser.id(), id, body == null ? new PayBillRequest(null, null, null, null) : body);
     }

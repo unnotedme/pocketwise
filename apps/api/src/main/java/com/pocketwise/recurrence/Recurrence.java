@@ -101,4 +101,23 @@ public final class Recurrence {
     private static LocalDate min(LocalDate a, LocalDate b) {
         return a.isBefore(b) ? a : b;
     }
+
+    /**
+     * The average amount per month of something that recurs on {@code rule}: occurrences per year ÷ 12
+     * × amount, rounded to cents. ONCE and IRREGULAR have no regular monthly cost (zero).
+     */
+    public static java.math.BigDecimal monthlyEquivalent(RecurrenceRule rule, java.math.BigDecimal amount) {
+        int n = rule.interval();
+        java.math.BigDecimal perYear = switch (rule.frequency()) {
+            case WEEKLY -> java.math.BigDecimal.valueOf(52);
+            case BIWEEKLY -> java.math.BigDecimal.valueOf(26);
+            case TWICE_MONTHLY -> java.math.BigDecimal.valueOf(24);
+            case MONTHLY -> java.math.BigDecimal.valueOf(12);
+            case QUARTERLY -> java.math.BigDecimal.valueOf(4);
+            case ANNUALLY -> java.math.BigDecimal.ONE;
+            case ONCE, IRREGULAR -> java.math.BigDecimal.ZERO;
+        };
+        int divisor = rule.frequency() == Frequency.TWICE_MONTHLY ? 12 : 12 * n;
+        return amount.multiply(perYear).divide(java.math.BigDecimal.valueOf(divisor), 2, java.math.RoundingMode.HALF_EVEN);
+    }
 }

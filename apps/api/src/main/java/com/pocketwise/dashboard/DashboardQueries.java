@@ -33,7 +33,8 @@ public class DashboardQueries {
               AND t.transaction_date BETWEEN :from AND :to
             """;
 
-    private static final String SPENT = """
+    /** Spending contribution of one row: debits, minus refunds (credits in an expense category). */
+    public static final String SPENT = """
             CASE WHEN t.direction = 'DEBIT' THEN t.amount
                  WHEN t.direction = 'CREDIT' AND c.kind = 'EXPENSE' THEN -t.amount ELSE 0 END""";
 

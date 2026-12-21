@@ -36,7 +36,7 @@ public class TransactionController {
     }
 
     @GetMapping
-    @Operation(summary = "List transactions, newest first, with optional filters")
+    @Operation(summary = "List transactions, newest first, with optional filters (scope=HOUSEHOLD: shared ones)")
     public PageResponse<TransactionResponse> list(
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
@@ -45,14 +45,15 @@ public class TransactionController {
             @RequestParam(required = false) TransactionDirection direction,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean uncategorized,
+            @RequestParam(defaultValue = "MINE") TransactionFilter.Scope scope,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         return service.list(CurrentUser.id(),
-                new TransactionFilter(from, to, accountId, categoryId, direction, q, uncategorized), page, size);
+                new TransactionFilter(from, to, accountId, categoryId, direction, q, uncategorized, scope), page, size);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get one transaction")
+    @Operation(summary = "Get one transaction (yours, or a household member's shared one)")
     public TransactionResponse get(@PathVariable UUID id) {
         return service.get(CurrentUser.id(), id);
     }

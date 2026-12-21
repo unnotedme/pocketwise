@@ -8,8 +8,10 @@ import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.common.money.Currencies;
 import com.pocketwise.common.money.MoneyMath;
+import com.pocketwise.common.ownership.Ownership;
 import com.pocketwise.common.time.UserDates;
 import com.pocketwise.common.web.PageResponse;
+import com.pocketwise.household.service.HouseholdAccess;
 import com.pocketwise.transaction.dto.TransactionFilter;
 import com.pocketwise.transaction.dto.TransactionRequest;
 import com.pocketwise.transaction.dto.TransactionResponse;
@@ -20,6 +22,8 @@ import com.pocketwise.transaction.entity.TransactionSource;
 import com.pocketwise.transaction.entity.TransactionStatus;
 import com.pocketwise.transaction.repository.TransactionRepository;
 import com.pocketwise.user.entity.User;
+import com.pocketwise.user.repository.UserRepository;
+import com.pocketwise.category.repository.CategoryRepository;
 import com.pocketwise.user.service.UserService;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
@@ -54,11 +58,15 @@ public class TransactionService {
     private final UserDates dates;
     private final List<TransactionLinkLookup> linkLookups;
     private final ApplicationEventPublisher events;
+    private final HouseholdAccess households;
+    private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
     private final Clock clock;
 
     public TransactionService(TransactionRepository transactions, AccountService accounts, CategoryService categories,
             UserService users, UserDates dates, List<TransactionLinkLookup> linkLookups,
-            ApplicationEventPublisher events, Clock clock) {
+            ApplicationEventPublisher events, HouseholdAccess households, UserRepository userRepository,
+            CategoryRepository categoryRepository, Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.categories = categories;
@@ -66,6 +74,9 @@ public class TransactionService {
         this.dates = dates;
         this.linkLookups = linkLookups;
         this.events = events;
+        this.households = households;
+        this.userRepository = userRepository;
+        this.categoryRepository = categoryRepository;
         this.clock = clock;
     }
 
@@ -75,18 +86,26 @@ public class TransactionService {
             throw ApiException.validation("page must be ≥ 0 and size between 1 and " + MAX_PAGE_SIZE);
         }
         Sort sort = Sort.by(Sort.Order.desc("transactionDate"), Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-        Page<Transaction> result = transactions.findAll(spec(userId, filter), PageRequest.of(page, size, sort));
-        return PageResponse.of(result, decorate(result.getContent()));
+        UUID householdId = filter.scope() == TransactionFilter.Scope.HOUSEHOLD ? households.householdIdOrNull(userId) : null;
+        if (filter.scope() == TransactionFilter.Scope.HOUSEHOLD && householdId == null) {
+            return PageResponse.of(Page.empty(PageRequest.of(page, size, sort)), List.of());
+        }
+        Page<Transaction> result = transactions.findAll(spec(userId, householdId, filter), PageRequest.of(page, size, sort));
+        return PageResponse.of(result, decorate(userId, result.getContent()));
     }
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> recent(UUID userId, int limit) {
-        return decorate(transactions.findRecent(userId, PageRequest.of(0, limit)));
+        return decorate(userId, transactions.findRecent(userId, PageRequest.of(0, limit)));
     }
 
     @Transactional(readOnly = true)
     public TransactionResponse get(UUID userId, UUID id) {
-        return decorate(List.of(require(userId, id))).getFirst();
+        Transaction t = transactions.findNotDeleted(id)
+                .filter(x -> HouseholdAccess.canView(userId, households.householdIdOrNull(userId), x.getOwnerUserId(),
+                        x.getHouseholdId()))
+                .orElseThrow(ApiException::notFound);
+        return decorate(userId, List.of(t)).getFirst();
     }
 
     @Transactional
@@ -95,7 +114,7 @@ public class TransactionService {
         Transaction t = new Transaction(userId, TransactionSource.MANUAL);
         applyValidated(user, t, request, dates.today(user.getTimezone()));
         transactions.save(t);
-        return TransactionResponse.from(t, null);
+        return decorate(userId, List.of(t)).getFirst();
     }
 
     @Transactional
@@ -114,7 +133,7 @@ public class TransactionService {
         }
         LocalDate fallbackDate = t.getTransactionDate();
         applyValidated(user, t, request, fallbackDate);
-        return TransactionResponse.from(t, link);
+        return decorate(userId, List.of(t)).getFirst();
     }
 
     @Transactional
@@ -131,6 +150,14 @@ public class TransactionService {
     @Transactional
     public Transaction recordFromSchedule(UUID userId, String description, BigDecimal amount, String currency,
             TransactionDirection direction, LocalDate date, UUID accountId, UUID categoryId) {
+        return recordFromSchedule(userId, description, amount, currency, direction, date, accountId, categoryId,
+                Ownership.PRIVATE);
+    }
+
+    /** As above; SHARED records it in the user's own household (e.g. paying a shared bill). */
+    @Transactional
+    public Transaction recordFromSchedule(UUID userId, String description, BigDecimal amount, String currency,
+            TransactionDirection direction, LocalDate date, UUID accountId, UUID categoryId, Ownership ownership) {
         if (accountId != null) {
             FinancialAccount account = accounts.requireAssignable(userId, accountId);
             if (!account.getCurrency().equals(currency)) {
@@ -150,6 +177,8 @@ public class TransactionService {
         Transaction t = new Transaction(userId, TransactionSource.RECURRING);
         t.apply(accountId, null, category, description, amount, currency, direction, date, TransactionStatus.POSTED,
                 null, null);
+        UUID householdId = ownership == Ownership.SHARED ? households.householdIdOrNull(userId) : null;
+        t.share(householdId == null ? Ownership.PRIVATE : Ownership.SHARED, householdId);
         return transactions.save(t);
     }
 
@@ -159,8 +188,14 @@ public class TransactionService {
         transactions.findActive(transactionId, userId).ifPresent(t -> t.softDelete(clock.instant()));
     }
 
+    /** Owner only. A household member who can see the record gets 403 rather than 404. */
     private Transaction require(UUID userId, UUID id) {
-        return transactions.findActive(id, userId).orElseThrow(ApiException::notFound);
+        return transactions.findActive(id, userId).orElseThrow(() -> {
+            boolean visible = transactions.findNotDeleted(id).filter(x -> HouseholdAccess.canView(userId,
+                    households.householdIdOrNull(userId), x.getOwnerUserId(), x.getHouseholdId())).isPresent();
+            return visible ? new ApiException(ErrorCode.FORBIDDEN, "Only the person who added this transaction can change it")
+                    : ApiException.notFound();
+        });
     }
 
     private void applyValidated(User user, Transaction t, TransactionRequest r, LocalDate defaultDate) {
@@ -222,14 +257,25 @@ public class TransactionService {
 
         TransactionStatus status = r.status() == null ? TransactionStatus.POSTED : r.status();
         PaymentMethod method = direction == TransactionDirection.TRANSFER ? null : r.paymentMethod();
+        Ownership ownership = r.ownership() != null ? r.ownership() : t.getOwnership();
+        if (ownership == Ownership.SHARED && direction == TransactionDirection.TRANSFER) {
+            throw ApiException.validation("Transfers between your own accounts can't be shared");
+        }
+        UUID householdId = households.householdForSharing(userId, ownership);
         t.apply(account == null ? null : account.getId(), transferAccountId, categoryId, r.description(),
                 MoneyMath.parse(r.amount().strip()), currency, direction, date, status, method, r.notes());
+        t.share(ownership, householdId);
     }
 
-    private static Specification<Transaction> spec(UUID userId, TransactionFilter f) {
+    private static Specification<Transaction> spec(UUID userId, UUID householdId, TransactionFilter f) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
-            p.add(cb.equal(root.get("ownerUserId"), userId));
+            if (householdId != null) {
+                p.add(cb.equal(root.get("householdId"), householdId));
+                p.add(cb.equal(root.get("ownership"), Ownership.SHARED));
+            } else {
+                p.add(cb.equal(root.get("ownerUserId"), userId));
+            }
             p.add(cb.isNull(root.get("deletedAt")));
             if (f.from() != null) {
                 p.add(cb.greaterThanOrEqualTo(root.get("transactionDate"), f.from()));
@@ -263,9 +309,28 @@ public class TransactionService {
         };
     }
 
-    private List<TransactionResponse> decorate(List<Transaction> list) {
+    private List<TransactionResponse> decorate(UUID viewerId, List<Transaction> list) {
+        if (list.isEmpty()) {
+            return List.of();
+        }
         Map<UUID, TransactionLink> links = linksFor(list.stream().map(Transaction::getId).toList());
-        return list.stream().map(t -> TransactionResponse.from(t, links.get(t.getId()))).toList();
+        java.util.Set<UUID> ownerIds = new java.util.HashSet<>();
+        java.util.Set<UUID> categoryIds = new java.util.HashSet<>();
+        for (Transaction t : list) {
+            if (t.getOwnership() == Ownership.SHARED) {
+                ownerIds.add(t.getOwnerUserId());
+            }
+            if (t.getCategoryId() != null) {
+                categoryIds.add(t.getCategoryId());
+            }
+        }
+        Map<UUID, String> ownerNames = new HashMap<>();
+        userRepository.findAllById(ownerIds).forEach(u -> ownerNames.put(u.getId(), u.getDisplayName()));
+        Map<UUID, String> categoryNames = new HashMap<>();
+        categoryRepository.findAllById(categoryIds).forEach(c -> categoryNames.put(c.getId(), c.getName()));
+        return list.stream().map(t -> TransactionResponse.of(t, links.get(t.getId()), t.getOwnerUserId().equals(viewerId),
+                ownerNames.get(t.getOwnerUserId()), t.getCategoryId() == null ? null : categoryNames.get(t.getCategoryId())))
+                .toList();
     }
 
     private Map<UUID, TransactionLink> linksFor(Collection<UUID> ids) {

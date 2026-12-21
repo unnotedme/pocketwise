@@ -9,6 +9,8 @@ import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.common.money.Currencies;
 import com.pocketwise.common.money.MoneyMath;
+import com.pocketwise.common.ownership.Ownership;
+import com.pocketwise.household.service.HouseholdAccess;
 import com.pocketwise.common.time.UserDates;
 import com.pocketwise.income.dto.IncomeOccurrenceResponse;
 import com.pocketwise.income.dto.IncomeSourceRequest;
@@ -49,6 +51,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class IncomeService {
 
+    private final HouseholdAccess households;
+
     private final IncomeSourceRepository sources;
     private final IncomeOccurrenceRepository occurrences;
     private final AccountService accounts;
@@ -61,7 +65,8 @@ public class IncomeService {
 
     public IncomeService(IncomeSourceRepository sources, IncomeOccurrenceRepository occurrences,
             AccountService accounts, CategoryService categories, TransactionService transactions, UserService users,
-            UserDates dates, JdbcTemplate jdbc, Clock clock) {
+            UserDates dates, JdbcTemplate jdbc, Clock clock, HouseholdAccess households) {
+        this.households = households;
         this.sources = sources;
         this.occurrences = occurrences;
         this.accounts = accounts;
@@ -147,6 +152,8 @@ public class IncomeService {
         source.apply(r.name(), r.type(), MoneyMath.parse(r.amount().strip()), currency,
                 r.amountBasis() == null ? AmountBasis.NET : r.amountBasis(), r.accountId(), r.categoryId(), rule,
                 r.active() == null || r.active(), r.notes());
+        Ownership ownership = r.ownership() != null ? r.ownership() : source.getOwnership();
+        source.share(ownership, households.householdForSharing(userId, ownership));
     }
 
     private LocalDate nextExpected(IncomeSource s, LocalDate today) {

@@ -21,6 +21,28 @@ public interface BillOccurrenceRepository extends JpaRepository<BillOccurrence, 
 
     Optional<BillOccurrence> findByIdAndOwnerUserId(UUID id, UUID ownerUserId);
 
+    /** "My" due dates: bills I own, plus shared bills in my household that I'm responsible for paying. */
+    @Query("""
+            select o from BillOccurrence o
+            where o.dueDate between :from and :to and (o.ownerUserId = :userId or o.billId in (
+                select b.id from Bill b where :householdId is not null and b.householdId = :householdId
+                  and b.responsibleUserId = :userId and b.deletedAt is null))
+            order by o.dueDate, o.createdAt
+            """)
+    List<BillOccurrence> findMineInRange(@Param("userId") UUID userId, @Param("householdId") UUID householdId,
+            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** Every due date of the household's shared bills. */
+    @Query("""
+            select o from BillOccurrence o
+            where o.dueDate between :from and :to and o.billId in (
+                select b.id from Bill b where b.householdId = :householdId
+                  and b.ownership = com.pocketwise.common.ownership.Ownership.SHARED)
+            order by o.dueDate, o.createdAt
+            """)
+    List<BillOccurrence> findHouseholdInRange(@Param("householdId") UUID householdId, @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
+
     @Query("""
             select o.dueDate from BillOccurrence o
             where o.billId = :billId and o.dueDate >= :from

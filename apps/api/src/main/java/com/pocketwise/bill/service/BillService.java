@@ -22,6 +22,8 @@ import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
 import com.pocketwise.common.money.Currencies;
 import com.pocketwise.common.money.MoneyMath;
+import com.pocketwise.common.ownership.Ownership;
+import com.pocketwise.household.service.HouseholdAccess;
 import com.pocketwise.common.time.UserDates;
 import com.pocketwise.recurrence.Recurrence;
 import com.pocketwise.recurrence.RecurrenceRule;
@@ -62,11 +64,12 @@ public class BillService {
     private final UserService users;
     private final UserDates dates;
     private final JdbcTemplate jdbc;
+    private final HouseholdAccess households;
     private final Clock clock;
 
     public BillService(BillRepository bills, BillOccurrenceRepository occurrences, BillPaymentRepository payments,
             AccountService accounts, CategoryService categories, TransactionService transactions, UserService users,
-            UserDates dates, JdbcTemplate jdbc, Clock clock) {
+            UserDates dates, JdbcTemplate jdbc, HouseholdAccess households, Clock clock) {
         this.bills = bills;
         this.occurrences = occurrences;
         this.payments = payments;
@@ -76,6 +79,7 @@ public class BillService {
         this.users = users;
         this.dates = dates;
         this.jdbc = jdbc;
+        this.households = households;
         this.clock = clock;
     }
 
@@ -83,9 +87,22 @@ public class BillService {
 
     @Transactional(readOnly = true)
     public List<BillResponse> list(UUID userId) {
+        return list(userId, false);
+    }
+
+    /** {@code household}: every member's shared bills instead of your own. */
+    @Transactional(readOnly = true)
+    public List<BillResponse> list(UUID userId, boolean household) {
         User user = users.requireActive(userId);
         LocalDate today = dates.today(user.getTimezone());
-        return bills.findAllForOwner(userId).stream().map(b -> BillResponse.from(b, nextDue(b, today))).toList();
+        List<Bill> list;
+        if (household) {
+            UUID householdId = households.householdIdOrNull(userId);
+            list = householdId == null ? List.of() : bills.findSharedInHousehold(householdId);
+        } else {
+            list = bills.findAllForOwner(userId);
+        }
+        return list.stream().map(b -> BillResponse.from(b, nextDue(b, today), userId)).toList();
     }
 
     @Transactional
@@ -160,8 +177,21 @@ public class BillService {
                 throw ApiException.validation("Choose an expense category");
             }
         }
+        Ownership ownership = r.ownership() != null ? r.ownership() : bill.getOwnership();
+        UUID householdId = households.householdForSharing(userId, ownership);
+        UUID responsible = null;
+        if (ownership == Ownership.SHARED && r.responsibleUserId() != null && !r.responsibleUserId().equals(userId)) {
+            if (!households.memberIds(householdId).contains(r.responsibleUserId())) {
+                throw ApiException.validation("The person responsible must be a member of your household");
+            }
+            responsible = r.responsibleUserId();
+        } else if (r.ownership() == null && r.responsibleUserId() == null && ownership == Ownership.SHARED) {
+            responsible = bill.getResponsibleUserId();
+        }
         bill.apply(r.name(), MoneyMath.parse(r.amount().strip()), currency, r.categoryId(), r.accountId(), rule,
                 Boolean.TRUE.equals(r.autopay()), r.reminderDaysBefore() == null ? 3 : r.reminderDaysBefore(), r.notes());
+        bill.share(ownership, householdId);
+        bill.assignResponsible(responsible);
     }
 
     private LocalDate nextDue(Bill b, LocalDate today) {
@@ -179,9 +209,9 @@ public class BillService {
     @Transactional
     public void ensureOccurrences(UUID userId, LocalDate from, LocalDate to) {
         List<Object[]> rows = new ArrayList<>();
-        for (Bill b : bills.findGenerating(userId)) {
+        for (Bill b : bills.findGeneratingVisible(userId, households.householdIdOrNull(userId))) {
             for (LocalDate d : Recurrence.between(b.rule(), from, to)) {
-                rows.add(new Object[] {UUID.randomUUID(), b.getId(), userId, d, b.getAmount(), b.getCurrency()});
+                rows.add(new Object[] {UUID.randomUUID(), b.getId(), b.getOwnerUserId(), d, b.getAmount(), b.getCurrency()});
             }
         }
         if (!rows.isEmpty()) {
@@ -195,22 +225,44 @@ public class BillService {
 
     @Transactional
     public List<BillOccurrenceResponse> occurrences(UUID userId, LocalDate from, LocalDate to) {
+        return occurrences(userId, from, to, false);
+    }
+
+    /**
+     * Default ("mine"): bills you own plus shared bills you're responsible for. {@code household}: every
+     * due date of the household's shared bills.
+     */
+    @Transactional
+    public List<BillOccurrenceResponse> occurrences(UUID userId, LocalDate from, LocalDate to, boolean household) {
         UserDates.requireRange(from, to, UserDates.MAX_RANGE_DAYS);
         User user = users.requireActive(userId);
         ensureOccurrences(userId, from, to);
-        return toResponses(occurrences.findInRange(userId, from, to), dates.today(user.getTimezone()));
+        LocalDate today = dates.today(user.getTimezone());
+        UUID householdId = households.householdIdOrNull(userId);
+        if (household) {
+            return householdId == null ? List.of()
+                    : toResponses(occurrences.findHouseholdInRange(householdId, from, to), today, userId);
+        }
+        return toResponses(occurrences.findMineInRange(userId, householdId, from, to), today, userId);
     }
 
     @Transactional(readOnly = true)
     public List<BillOccurrenceResponse> occurrencesGenerated(UUID userId, LocalDate from, LocalDate to, LocalDate today) {
-        return toResponses(occurrences.findInRange(userId, from, to), today);
+        return toResponses(occurrences.findMineInRange(userId, households.householdIdOrNull(userId), from, to), today,
+                userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BillOccurrenceResponse> householdOccurrencesGenerated(UUID userId, UUID householdId, LocalDate from,
+            LocalDate to, LocalDate today) {
+        return toResponses(occurrences.findHouseholdInRange(householdId, from, to), today, userId);
     }
 
     @Transactional
     public BillOccurrenceResponse pay(UUID userId, UUID occurrenceId, PayBillRequest r) {
         User user = users.requireActive(userId);
         LocalDate today = dates.today(user.getTimezone());
-        BillOccurrence o = requireOccurrence(userId, occurrenceId);
+        BillOccurrence o = requireVisibleOccurrence(userId, occurrenceId);
         if (o.getStatus() != BillOccurrenceStatus.UPCOMING) {
             throw new ApiException(ErrorCode.BUSINESS_RULE_VIOLATION, o.getStatus() == BillOccurrenceStatus.PAID
                     ? "This bill is already paid" : "This bill was skipped. Unskip it before recording a payment.");
@@ -224,18 +276,20 @@ public class BillService {
         }
         UUID transactionId = null;
         if (r.recordTransaction() == null || r.recordTransaction()) {
-            UUID accountId = r.accountId() != null ? r.accountId() : bill.getAccountId();
+            // The bill's pay-from account is the owner's; another member pays from their own (or none).
+            UUID accountId = r.accountId() != null ? r.accountId()
+                    : bill.getOwnerUserId().equals(userId) ? bill.getAccountId() : null;
             Transaction t = transactions.recordFromSchedule(userId, bill.getName(), amount, o.getCurrency(),
-                    TransactionDirection.DEBIT, paidOn, accountId, bill.getCategoryId());
+                    TransactionDirection.DEBIT, paidOn, accountId, bill.getCategoryId(), bill.getOwnership());
             transactionId = t.getId();
         }
         payments.save(new BillPayment(o.getId(), userId, amount, paidOn, transactionId));
         payments.flush();
         o.applyPaidTotal(payments.totalPaid(o.getId()));
-        return single(o, today);
+        return single(o, today, userId);
     }
 
-    /** Undo a payment; a transaction recorded with it is removed too. */
+    /** Undo a payment (the person who recorded it); a transaction recorded with it is removed too. */
     @Transactional
     public BillOccurrenceResponse deletePayment(UUID userId, UUID paymentId) {
         User user = users.requireActive(userId);
@@ -243,11 +297,11 @@ public class BillService {
         if (p.getTransactionId() != null) {
             transactions.deleteFromSchedule(userId, p.getTransactionId());
         }
-        BillOccurrence o = requireOccurrence(userId, p.getBillOccurrenceId());
+        BillOccurrence o = occurrences.findById(p.getBillOccurrenceId()).orElseThrow(ApiException::notFound);
         payments.delete(p);
         payments.flush();
         o.applyPaidTotal(payments.totalPaid(o.getId()));
-        return single(o, dates.today(user.getTimezone()));
+        return single(o, dates.today(user.getTimezone()), userId);
     }
 
     @Transactional
@@ -287,8 +341,27 @@ public class BillService {
         });
     }
 
+    /** Owner only (changing amounts, skipping). A member who can see it gets 403. */
     private BillOccurrence requireOccurrence(UUID userId, UUID id) {
-        return occurrences.findByIdAndOwnerUserId(id, userId).orElseThrow(ApiException::notFound);
+        return occurrences.findByIdAndOwnerUserId(id, userId).orElseThrow(() -> {
+            boolean visible = occurrences.findById(id).filter(o -> canView(userId, o)).isPresent();
+            return visible ? new ApiException(ErrorCode.FORBIDDEN, "Only the person who added this bill can change it")
+                    : ApiException.notFound();
+        });
+    }
+
+    private BillOccurrence requireVisibleOccurrence(UUID userId, UUID id) {
+        return occurrences.findById(id).filter(o -> canView(userId, o)).orElseThrow(ApiException::notFound);
+    }
+
+    private boolean canView(UUID userId, BillOccurrence o) {
+        if (o.getOwnerUserId().equals(userId)) {
+            return true;
+        }
+        Bill b = billOf(o);
+        return b.getDeletedAt() == null && b.getOwnership() == Ownership.SHARED
+                && HouseholdAccess.canView(userId, households.householdIdOrNull(userId), b.getOwnerUserId(),
+                        b.getHouseholdId());
     }
 
     private Bill billOf(BillOccurrence o) {
@@ -296,10 +369,14 @@ public class BillService {
     }
 
     private BillOccurrenceResponse single(BillOccurrence o, LocalDate today) {
-        return toResponses(List.of(o), today).getFirst();
+        return single(o, today, o.getOwnerUserId());
     }
 
-    private List<BillOccurrenceResponse> toResponses(List<BillOccurrence> list, LocalDate today) {
+    private BillOccurrenceResponse single(BillOccurrence o, LocalDate today, UUID viewerId) {
+        return toResponses(List.of(o), today, viewerId).getFirst();
+    }
+
+    private List<BillOccurrenceResponse> toResponses(List<BillOccurrence> list, LocalDate today, UUID viewerId) {
         if (list.isEmpty()) {
             return List.of();
         }
@@ -311,7 +388,7 @@ public class BillService {
             List<BillPayment> ps = paymentsByOcc.getOrDefault(o.getId(), List.of());
             BigDecimal paid = ps.stream().map(BillPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
             return BillOccurrenceResponse.from(o, billById.get(o.getBillId()),
-                    ps.stream().map(BillPaymentResponse::from).toList(), paid, today);
+                    ps.stream().map(BillPaymentResponse::from).toList(), paid, today, viewerId);
         }).toList();
     }
 

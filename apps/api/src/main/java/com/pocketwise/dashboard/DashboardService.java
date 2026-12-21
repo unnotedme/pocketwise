@@ -7,6 +7,7 @@ import com.pocketwise.bill.entity.EffectiveBillStatus;
 import com.pocketwise.bill.service.BillService;
 import com.pocketwise.common.money.MoneyMath;
 import com.pocketwise.common.time.UserDates;
+import com.pocketwise.goal.service.GoalService;
 import com.pocketwise.dashboard.DashboardResponse.AvailableToSpend;
 import com.pocketwise.dashboard.DashboardResponse.Balances;
 import com.pocketwise.dashboard.DashboardResponse.Basis;
@@ -47,9 +48,11 @@ public class DashboardService {
     private final IncomeService income;
     private final TransactionService transactions;
     private final DashboardQueries queries;
+    private final GoalService goals;
 
     public DashboardService(UserService users, UserDates dates, AccountService accounts, BillService bills,
-            IncomeService income, TransactionService transactions, DashboardQueries queries) {
+            IncomeService income, TransactionService transactions, DashboardQueries queries, GoalService goals) {
+        this.goals = goals;
         this.users = users;
         this.dates = dates;
         this.accounts = accounts;
@@ -72,8 +75,10 @@ public class DashboardService {
 
         bills.ensureOccurrences(userId, from, to);
         income.ensureOccurrences(userId, from, to);
+        // Bills this person is expected to pay: their own, and shared bills assigned to them.
         List<BillOccurrenceResponse> billOcc = bills.occurrencesGenerated(userId, from, to, today).stream()
-                .filter(o -> o.currency().equals(currency)).toList();
+                .filter(o -> o.currency().equals(currency))
+                .filter(o -> userId.equals(o.responsibleUserId())).toList();
         List<IncomeOccurrenceResponse> incomeOcc = income.occurrencesGenerated(userId, from, to, today).stream()
                 .filter(o -> o.currency().equals(currency)).toList();
 
@@ -98,7 +103,7 @@ public class DashboardService {
         BigDecimal billsDueTotal = sum(billsDue, o -> new BigDecimal(o.remainingAmount()));
         BigDecimal overdue = sum(billsDue.stream().filter(o -> o.status() == EffectiveBillStatus.OVERDUE).toList(),
                 o -> new BigDecimal(o.remainingAmount()));
-        BigDecimal plannedSavings = BigDecimal.ZERO; // Savings goals arrive in a later milestone.
+        BigDecimal plannedSavings = goals.plannedRemainingThisMonth(userId, currency, today);
         String available = included.isEmpty() ? null
                 : MoneyMath.format(includedBalance.subtract(billsDueTotal).subtract(plannedSavings));
         NextPayday next = payday.map(p -> new NextPayday(p.expectedDate(), p.expectedAmount(), p.sourceName(), p.id()))

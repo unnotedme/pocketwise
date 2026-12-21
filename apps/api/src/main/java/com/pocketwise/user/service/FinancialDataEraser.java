@@ -10,12 +10,22 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Hard-deletes a user's private financial records when they delete their account. Runs inside the
  * account-deletion transaction, so either everything goes or nothing does. Ordered child-first.
- * Shared household data (Milestone 3) will need its own transfer/delete rules.
+ * The user leaves their household first (HouseholdService.leaveOnAccountDeletion), so their shared
+ * records are private again by the time they're erased. Household plans stay with the household;
+ * contributions the user made to them are kept and shown as a former member's.
  */
 @Component
 public class FinancialDataEraser {
 
     private static final List<String> STATEMENTS = List.of(
+            // Payments this user made on other members' shared bills: reopen those due dates if they're no
+            // longer covered once the payment is gone.
+            """
+            UPDATE bill_occurrences o SET status = 'UPCOMING', updated_at = now()
+            WHERE o.owner_user_id <> ? AND o.status = 'PAID' AND o.id IN (
+                SELECT p.bill_occurrence_id FROM bill_payments p WHERE p.owner_user_id = ?)
+              AND o.amount > (SELECT COALESCE(SUM(p2.amount), 0) FROM bill_payments p2
+                              WHERE p2.bill_occurrence_id = o.id AND p2.owner_user_id <> ?)""",
             "DELETE FROM bill_payments WHERE owner_user_id = ?",
             "DELETE FROM bill_occurrences WHERE owner_user_id = ?",
             "DELETE FROM bills WHERE owner_user_id = ?",
@@ -23,6 +33,8 @@ public class FinancialDataEraser {
             "DELETE FROM income_sources WHERE owner_user_id = ?",
             "DELETE FROM transactions WHERE owner_user_id = ?",
             "DELETE FROM financial_accounts WHERE owner_user_id = ?",
+            "DELETE FROM budgets WHERE owner_user_id = ?",
+            "DELETE FROM savings_goals WHERE owner_user_id = ?",
             "DELETE FROM categories WHERE owner_user_id = ?");
 
     private final JdbcTemplate jdbc;
@@ -33,6 +45,9 @@ public class FinancialDataEraser {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void eraseAll(UUID userId) {
-        STATEMENTS.forEach(sql -> jdbc.update(sql, userId));
+        for (String sql : STATEMENTS) {
+            int placeholders = (int) sql.chars().filter(c -> c == '?').count();
+            jdbc.update(sql, java.util.Collections.nCopies(placeholders, (Object) userId).toArray());
+        }
     }
 }

@@ -20,6 +20,13 @@ public interface IncomeSourceRepository extends JpaRepository<IncomeSource, UUID
     @Query("select s from IncomeSource s where s.id = :id and s.ownerUserId = :userId and s.deletedAt is null")
     Optional<IncomeSource> findActive(@Param("id") UUID id, @Param("userId") UUID userId);
 
+    /** Active income sources members chose to share with the household. */
+    @Query("""
+            select s from IncomeSource s where s.householdId = :householdId and s.deletedAt is null and s.active = true
+              and s.ownership = com.pocketwise.common.ownership.Ownership.SHARED
+            """)
+    List<IncomeSource> findSharedInHousehold(@Param("householdId") UUID householdId);
+
     @Query("select s from IncomeSource s where s.id in :ids")
     List<IncomeSource> findAllByIdIncludingDeleted(@Param("ids") Collection<UUID> ids);
 }
