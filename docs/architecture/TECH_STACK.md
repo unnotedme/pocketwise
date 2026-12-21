@@ -102,3 +102,22 @@ household budget may only use system categories, and it counts members' shared d
 this month's planned contribution (capped at what the goal still needs). Household goals aren't subtracted from anyone.
 The contribution calculator stores nothing: it shows the split with its arithmetic, and couples agree on it themselves.
 
+**D19 — Bank linking is behind a provider port and off by default.** `pocketwise.bank.provider` is `none`, `mock` or
+`plaid`. The mock is deterministic, labelled as test data in every screen and refused under the `prod` profile; Plaid
+production refuses to start without managed keys. Bank connectivity is never required for any feature.
+
+**D20 — Provider tokens are sealed per connection with a rotating local key until KMS exists.** AES-256-GCM with the
+connection id as associated data (a token copied to another row won't decrypt), key id stored per row. A `kms`
+envelope cipher replaces the local key in production.
+
+**D21 — The bank's balance is the truth for linked accounts.** Each sync restates the balance from the bank; imported
+transactions are excluded from the balance arithmetic so nothing is counted twice. Unconfirmed manual entries from the
+last week still count, so a payment the user just recorded isn't forgotten.
+
+**D22 — Deduplicate rather than duplicate, and respect the user's edits.** Unique (account, provider id) including
+deleted rows; pending→posted in place; a single unambiguous match with a manual entry is merged; bank-owned fields
+(amount, date, direction, account) are locked, the rest stays the user's.
+
+**D23 — Webhooks are hints, not data.** A verified webhook only triggers a sync (or a status change); the data always
+comes from the provider API with our cursor, so a missed, repeated or reordered webhook can't corrupt anything.
+

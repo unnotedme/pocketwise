@@ -95,18 +95,27 @@ Design notes:
 - Leaving a household (or being removed) sets your shared records back to PRIVATE and hands back bills you were
   responsible for; household budgets and goals stay with the household and are archived if it closes.
 
+## Implemented (Phase 4) — V4 `bank_connectivity`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `financial_connections` | owner_user_id, provider MOCK/PLAID, provider_item_id (**unique per provider**), institution_name, `encrypted_access_token` BYTEA (AES-256-GCM: 12-byte IV + ciphertext + tag, connection id as AAD), token_key_id, status ACTIVE/NEEDS_REAUTH/ERROR/REVOKED, sync_cursor, last_synced_at, last_sync_attempt_at, last_error_code, revoked_at. CHECK: revoked ⇔ no token. Deleted with the user's data |
+| `financial_accounts` | + connection_id (FK, SET NULL), provider_account_id, available_balance; CHECK both-or-neither; unique (connection_id, provider_account_id) |
+| `transactions` | + provider_transaction_id, provider_description, bank_matched_at; **unique (account_id, provider_transaction_id) including soft-deleted rows**, so a deleted import is never re-imported |
+| `webhook_events` | provider, payload_sha256, event_type, provider_item_id, status RECEIVED/PROCESSED/IGNORED/FAILED; **unique (provider, payload_sha256)** for idempotency. Stores no payload |
+
+- A linked account's balance is the bank's (`opening_balance` restated each sync); the balance query skips imported
+  transactions and counts the account's unconfirmed manual entries from the last 7 days.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
 | --- | --- | --- |
-| financial_connections, provider columns on financial_accounts/transactions | 4 | see below; `UNIQUE(account_id, provider_transaction_id)` for dedup |
-| financial_connections | 4 | owner_user_id, provider, provider_item_id (unique per provider), encrypted_access_token (bytea), key_id, status, last_synced_at, sync_cursor |
 | transaction_splits | later | transaction_id, user_id, amount, category_id — splits must sum to parent amount (service-enforced, tested) |
-| transaction_matches | 4 | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
+| transaction_matches | later | transaction_id, matched_type (BILL_OCCURRENCE/INCOME_OCCURRENCE), matched_id, confidence, matched_by (USER/AUTO); unique on transaction_id+matched_type |
 | reminders | 5 | owner_user_id, type, entity_type/id, scheduled_for, status |
 | notifications | 5 | user_id, type, channel, title, body, idempotency_key UNIQUE, status (PENDING/SENT/FAILED/READ), attempts, next_attempt_at, sent_at, read_at |
 | notification_preferences | 5 | user_id, type, channel, enabled, lead_days, quiet hours; `UNIQUE(user_id,type,channel)` |
-| webhook_events | 4 | provider, provider_event_id, payload_hash, received_at, processed_at, status; `UNIQUE(provider, provider_event_id)` for idempotency |
 
 ## Data retention & deletion
 

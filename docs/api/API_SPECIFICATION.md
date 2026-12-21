@@ -185,13 +185,34 @@ a household goal. Goals return `savedAmount`, `remainingAmount`, `percentComplet
 `suggestedMonthly` (to reach the target by its date) and recent contributions.
 Recording a contribution doesn't move money; it's a record of what you set aside.
 
+## Implemented — Phase 4 (bank connectivity)
+
+Optional, and off unless the server sets `POCKETWISE_BANK_PROVIDER` (see
+[BANK_CONNECTIVITY.md](../development/BANK_CONNECTIVITY.md)). Provider access tokens are never returned.
+Another user's connection id → **404**.
+
+| Method & path | Notes |
+| --- | --- |
+| `GET /bank/status` | `{available, provider, providerLabel, mock, emailVerified, connectionCount, maxConnections}` |
+| `POST /bank/link-token` | Body `{connectionId?}` (with an id: the provider's update mode, to repair a connection). Needs a verified email (422 otherwise); max 10 connections |
+| `POST /bank/connections` | Body `{publicToken, consent: true}` (400 without consent). Exchanges the token server-side, records `BANK_DATA_ACCESS` consent, imports accounts and transactions. 409 if that bank login is already connected. 201 → connection |
+| `GET /bank/connections` | Live connections: `{id, institutionName, provider, mock, status, lastSyncedAt, connectedAt, message, accounts[]}` |
+| `POST /bank/connections/{id}/sync` | `{added, updated, removed, matched, connection}`. 429 within a minute of the last attempt |
+| `POST /bank/connections/{id}/reconnect` | Call after the provider's update-mode sign-in; sets ACTIVE and syncs |
+| `DELETE /bank/connections/{id}?deleteImported=false` | Revokes at the provider, forgets the token. Accounts become manual (keeping the last bank balance); with `deleteImported=true`, bank-imported transactions are deleted and the accounts archived. 204 |
+| `POST /bank/connections/{id}/mock/{new-activity\|require-login}` | Development mock bank only; 404 with a real provider |
+| `POST /webhooks/{provider}` | Public. Signature-verified (401 if not), idempotent by body hash, 404 for a provider that isn't configured |
+
+Changes to existing resources: accounts gain `connectionId` and `availableBalance` (linked balances can't be set by
+hand: 422; their balance is the bank's as of `balanceStatedAt`); transactions gain `fromBank` and `bankMatched`
+(bank transactions keep their amount, direction, date, account and pending status: 422 on change); the provider
+`PROVIDER_UNAVAILABLE` error is 502.
+
 ## Planned endpoints
 
 | Area | Endpoints |
 | --- | --- |
-| Transactions | `source`, `status` filters (phase 4) |
+| Transactions | `source`, `status` filters |
 | Calendar | `scope=` parameter, `GET /calendar/upcoming?limit=` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `GET/PUT /notification-preferences`, `POST /push-tokens` |
-| Bank | `POST /bank/link-token`, `POST /bank/connections` (public token exchange), `GET /bank/connections`, `POST /bank/connections/{id}/sync`, `POST /bank/connections/{id}/reconnect`, `DELETE /bank/connections/{id}` |
-| Webhooks | `POST /webhooks/{provider}` (public, signature-verified, idempotent) |
 | Reports | `GET /reports/income-vs-expenses`, `/reports/categories`, `/reports/trends`, `/reports/ownership` |

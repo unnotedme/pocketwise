@@ -3,8 +3,61 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 3: Household & budgets.** Complete and merged into `develop`;
-see "Verification (Phase 3)". Phases 1 and 2 are complete and merged. Next up: **Phase 4: Bank connectivity**.
+**Phase 4: Bank connectivity.** Built on `feature/phase-4-bank-connectivity` (not merged yet); see
+"Verification (Phase 4)". Works end to end with the development mock bank; the Plaid adapter is implemented and
+unit-tested but **has not been run against the real Plaid sandbox** (no credentials were available). Plaid production
+is deliberately refused until a KMS cipher exists. Phases 1–3 are complete and merged. Next up: **Phase 5: Automation**.
+
+## Phase 4: Bank connectivity (completed features)
+Setup and security model: [docs/development/BANK_CONNECTIVITY.md](docs/development/BANK_CONNECTIVITY.md).
+
+### API
+- Flyway `V4__bank_connectivity`: `financial_connections`, `webhook_events`; provider columns on accounts and
+  transactions with dedup keys.
+- Provider port (`BankDataProvider`) with a **development mock bank** (deterministic, labelled test data, refused
+  under `prod`) and a **Plaid adapter** (Link token incl. update mode, public-token exchange, institution name,
+  `/transactions/sync`, item removal, ES256 webhook verification, calm error mapping). Off by default.
+- Access tokens sealed with AES-256-GCM bound to the connection, key ids for rotation; never returned or logged.
+- Sync: per-connection lock, cursor saved after apply, restart on mid-pagination changes, pending→posted in place,
+  single-match merge with manual entries, deleted imports never return, bank balances restated, category hints mapped
+  to default categories, statuses ACTIVE / NEEDS_REAUTH / ERROR.
+- Endpoints: status, link token, connect (verified email + consent), list, sync now (1-minute cooldown), reconnect,
+  disconnect (keep or delete imported data; consent withdrawn), mock-only dev controls, public verified idempotent
+  webhooks, optional 6-hourly scheduled sync. Audited (BANK_CONNECTED / RECONNECTED / DISCONNECTED / ACCESS_REVOKED).
+- Bank fields on imported transactions are locked; linked balances can't be set by hand; account deletion revokes
+  connections at the provider first.
+
+### Web
+- Accounts: "Connect a bank" (hidden when off, disabled until the email is confirmed), consent step, Plaid Link loaded
+  on demand, labelled mock bank, connection cards (status, last sync, attention message, Sync now, Reconnect,
+  Disconnect with keep/remove), "Linked to bank" accounts with "as of last sync" dates.
+- Transactions: Pending and From bank / Confirmed by bank badges; locked bank fields with an explanation.
+- Onboarding step 6 offers connecting a bank instead of typing a balance. Available to spend notes the sync time.
+
+### Mobile
+- Dashboard "Connected banks" card: last sync, test-data label, attention message, Sync now. Activity shows Pending
+  and bank badges. Connecting/reconnecting is web-only for now.
+
+### Shared packages
+- `types`: bank status, connection, sync result, `syncedLabel`; `connectionId`/`availableBalance` on accounts,
+  `fromBank`/`bankMatched` on transactions. `api-client`: `bank` namespace. `validation`: consent schemas.
+
+## Verification (Phase 4, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **175 passed**, 0 failed (35 new: 12 mock-bank integration tests covering connect, consent and verified email, encrypted storage, balances, idempotent sync, pending→posted keeping user edits, manual-entry matching, locked fields, deleted imports, reconnect, disconnect keep/remove, ownership 404s, account deletion; 4 webhook tests for verification-first, duplicates, sync/revoke, unknown items; 5 cipher, 5 Plaid mapping/errors, 5 webhook signature, 4 startup-guard unit tests) |
+| `packages/*` Vitest + `tsc` | **70 passed**; types check clean |
+| Web Vitest + RTL | **27 passed** (6 new: consent required, mock labelled, hidden when off, disabled until verified, attention state, disconnect choice) |
+| Web `eslint`, `tsc --noEmit`, `next build` | Clean / succeeded |
+| Mobile jest-expo + RNTL | **14 passed** (3 new: bank status card) |
+| Mobile `tsc`, `expo lint`, `expo export --platform ios` | Clean / bundle succeeded (1396 modules) |
+| Playwright E2E against the live stack with the mock bank (desktop Chromium + Pixel 7) | **6 passed, 2 skipped** (single-run flows skip the mobile project). New flow: onboarding offers the bank but needs a confirmed email → consent → mock bank → accounts and badges → locked pending transaction → new activity posts pending items → "sign in again" and Reconnect → Disconnect keeping data |
+| Visual check (web, mock bank) | Onboarding step 6, consent and mock dialogs, Accounts, Transactions and the dashboard reviewed; available-to-spend and the two-account total verified by hand |
+| Plaid sandbox | **Not run** (no credentials) |
+
+Bugs found and fixed during verification: account "as of" dates, invitation expiry dates and the sync time used the
+UTC date (showing tomorrow on Halifax evenings); the account-deletion flow failed when the revoked connection was
+written after the eraser had deleted it; Spring Boot 4 has no `RestClient.Builder` bean without its separate module.
 
 ## Phase 3: Household & budgets (completed features)
 
@@ -203,6 +256,9 @@ reactive form reset could wipe text being typed.
 | `docker compose --profile full build` (API + web images) | Both images built (not yet started and smoke-tested as containers) |
 
 ## Known issues / limitations
+- Bank: Plaid untested against the real sandbox; Plaid production blocked on a KMS cipher; no mobile connect flow; no
+  OAuth-institution redirect page; imported transactions stay locked after disconnecting; bank transactions aren't yet
+  matched to bills or income (bills aren't marked paid automatically). See BANK_CONNECTIVITY.md.
 - The rate limiter runs in-process. Move it to a shared store (e.g. Redis) before running more than one API instance.
 - On anonymous web page loads, session restore calls `/auth/refresh` and gets a 401, which shows as a console error. Planned fix: a non-sensitive "has session" hint cookie.
 - No Content-Security-Policy yet. It needs nonce support in Next.js (other security headers are set).
@@ -221,7 +277,9 @@ Notifications bell in the web header (phase 5). A household selector isn't neede
 Everything listed in [docs/development/ROADMAP.md](docs/development/ROADMAP.md) for phases 2–7.
 
 ## Technical decisions
-See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D18). Phase 3 added D13–D18: records
+See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D23). Phase 4 added D19–D23: bank
+linking behind a provider port and off by default, per-connection sealed tokens with rotating keys, the bank's balance
+as the truth for linked accounts, dedup that respects user edits, and webhooks as hints only. Phase 3 added D13–D18: records
 belong to people while plans can belong to a household, clean leaving, token-free invitations, any member pays a
 shared bill with one responsible member, household budgets on default categories, and planned savings plus a
 stateless calculator. Phase 2 added D9–D12: embedded
@@ -230,6 +288,7 @@ payment transactions. Highlights: modular monolith;
 Spring Boot 4.x; JWT + rotating refresh tokens; same-origin web proxy; mobile uses StyleSheet + tokens instead of
 NativeWind; secondary text colour darkened for WCAG AA; VARCHAR + CHECK constraints instead of CHAR/enums.
 
-## Next steps (Phase 4, Bank connectivity)
-1. Provider port and mock adapter; Plaid sandbox link/exchange with encrypted access tokens (never sent to clients).
-2. Sync with deduplication, pending → posted, webhooks (signature-verified, idempotent), reconnect and revoke.
+## Next steps
+1. Run the Plaid adapter against the real Plaid sandbox with sandbox keys; then merge Phase 4 into `develop`.
+2. Phase 5 (Automation): notifications model, preferences, timezone-aware idempotent scheduler, Resend email, FCM,
+   Web Push, retries; matching bank transactions to bills and income is a good candidate alongside.
