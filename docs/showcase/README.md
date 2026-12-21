@@ -1,7 +1,8 @@
 # Showcase site
 
 A one-page product site: what Pocketwise is, why it helps, real screenshots, and an honest project status.
-Open `index.html` directly in a browser; it needs no build step.
+Live at https://unnotedme.github.io/pocketwise/ (deployed by `.github/workflows/showcase.yml` on every push to
+`develop` that touches this folder). Locally, open `index.html` directly in a browser; it needs no build step.
 
 Screenshots (`screens/*.jpg`) come from the running local development build signed in as a throwaway test user
 with **sample data** (the person "Jordan" and all amounts are made up). Regenerate them with
