@@ -3,7 +3,7 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 4: Bank connectivity.** Built on `feature/phase-4-bank-connectivity` (not merged yet); see
+**Phase 4: Bank connectivity.** Complete for development and sandbox, and merged into `develop`; see
 "Verification (Phase 4)". Works end to end with the development mock bank; the Plaid adapter is implemented and
 unit-tested but **has not been run against the real Plaid sandbox** (no credentials were available). Plaid production
 is deliberately refused until a KMS cipher exists. Phases 1–3 are complete and merged. Next up: **Phase 5: Automation**.
@@ -289,6 +289,6 @@ Spring Boot 4.x; JWT + rotating refresh tokens; same-origin web proxy; mobile us
 NativeWind; secondary text colour darkened for WCAG AA; VARCHAR + CHECK constraints instead of CHAR/enums.
 
 ## Next steps
-1. Run the Plaid adapter against the real Plaid sandbox with sandbox keys; then merge Phase 4 into `develop`.
+1. Run the Plaid adapter against the real Plaid sandbox with sandbox keys.
 2. Phase 5 (Automation): notifications model, preferences, timezone-aware idempotent scheduler, Resend email, FCM,
    Web Push, retries; matching bank transactions to bills and income is a good candidate alongside.
