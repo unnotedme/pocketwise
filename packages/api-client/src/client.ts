@@ -1,5 +1,8 @@
 import type {
+  SocialProvider,
+  SocialSignInRequest,
   Account,
+  AuthProviders,
   AuthResponse,
   Bill,
   BillOccurrence,
@@ -185,6 +188,11 @@ export function createApiClient(options: ApiClientOptions) {
         storeSession(await raw<AuthResponse>('POST', '/auth/register', { body, auth: false })),
       login: async (body: LoginRequest) =>
         storeSession(await raw<AuthResponse>('POST', '/auth/login', { body, auth: false })),
+      /** Which of Google / Apple sign-in are configured on this server. */
+      providers: () => raw<AuthProviders>('GET', '/auth/providers', { auth: false }),
+      /** Sign in (or create an account) with a provider's ID token. */
+      social: async (provider: SocialProvider, body: SocialSignInRequest) =>
+        storeSession(await raw<AuthResponse>('POST', `/auth/social/${provider}`, { body, auth: false })),
       /** Restores a session on app start. Resolves to the user, or null when signed out. */
       restore: async (): Promise<User | null> => {
         const ok = await refreshSession();
@@ -210,8 +218,9 @@ export function createApiClient(options: ApiClientOptions) {
       completeOnboarding: () => raw<User>('POST', '/users/me/onboarding/complete'),
       changePassword: async (body: ChangePasswordRequest) =>
         storeSession(await raw<AuthResponse>('PUT', '/users/me/password', { body })),
-      deleteAccount: async (password: string) => {
-        await raw<void>('DELETE', '/users/me', { body: { password } });
+      /** Pass the password, or null for accounts that sign in only with Google or Apple (sends DELETE instead). */
+      deleteAccount: async (password: string | null) => {
+        await raw<void>('DELETE', '/users/me', { body: password === null ? { confirmation: 'DELETE' } : { password } });
         await clearSession();
       },
       consents: () => raw<ConsentState[]>('GET', '/users/me/consents'),
