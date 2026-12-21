@@ -18,11 +18,15 @@ export default function ActivityScreen() {
     const sign = t.direction === 'CREDIT' ? '+' : '';
     const label = t.direction === 'TRANSFER' ? 'Transfer' : (t.categoryId && names.get(t.categoryId)) || 'Uncategorized';
     return (
-      <View style={styles.row} accessible accessibilityLabel={`${t.description}, ${label}, ${relativeDay(t.transactionDate, today, locale)}, ${sign}${money(t.amount, t.currency)}`}>
+      <View style={styles.row} accessible accessibilityLabel={`${t.description}, ${label}, ${relativeDay(t.transactionDate, today, locale)}, ${sign}${money(t.amount, t.currency)}${t.status === 'PENDING' ? ', pending' : ''}`}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[text.body, { fontWeight: '500' }]} numberOfLines={1}>{t.description}</Text>
           <Text style={text.muted}>{label} · {relativeDay(t.transactionDate, today, locale)}</Text>
-          {t.link && <Badge label={t.link.type === 'BILL_PAYMENT' ? 'Bill payment' : 'Payday'} />}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {t.link && <Badge label={t.link.type === 'BILL_PAYMENT' ? 'Bill payment' : 'Payday'} />}
+            {t.status === 'PENDING' && <Badge label="Pending" />}
+            {t.fromBank && t.editable && <Badge label={t.bankMatched ? 'Confirmed by bank' : 'From bank'} />}
+          </View>
         </View>
         <Text style={[text.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }, t.direction === 'CREDIT' && { color: theme.colors.success }]}>
           {sign}{money(t.amount, t.currency)}

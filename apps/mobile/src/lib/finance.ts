@@ -14,6 +14,8 @@ export const financeKeys = {
   agenda: (from: string, to: string) => ['finance', 'calendar', from, to] as const,
   household: ['finance', 'household'] as const,
   householdSummary: ['finance', 'household', 'summary'] as const,
+  bankStatus: ['finance', 'bank', 'status'] as const,
+  bankConnections: ['finance', 'bank', 'connections'] as const,
 };
 
 export function useInvalidateFinance() {
@@ -32,6 +34,11 @@ export function useAgenda(today: LocalDate, days = 30) {
   const to = addDays(today, days);
   return useQuery({ queryKey: financeKeys.agenda(from, to), queryFn: () => api.calendar(from, to) });
 }
+
+export const useBankStatus = () =>
+  useQuery({ queryKey: financeKeys.bankStatus, queryFn: () => api.bank.status(), staleTime: 60_000 });
+export const useBankConnections = (enabled: boolean) =>
+  useQuery({ queryKey: financeKeys.bankConnections, queryFn: () => api.bank.connections(), enabled });
 
 export const useMyHousehold = () => useQuery({ queryKey: financeKeys.household, queryFn: () => api.household.mine() });
 export const useHouseholdSummary = (enabled: boolean) =>
