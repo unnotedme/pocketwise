@@ -3,11 +3,37 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 5: Automation (reminders and notifications).** Complete on `feature/phase-5-automation`, **not yet merged**
-into `develop`; see "Verification (Phase 5)". In-app reminders and SMTP email work end to end locally. Web Push is
-implemented and checked against the RFC test vector, FCM (Android) and Resend are implemented and tested against mock
-servers, but **none of the three has been run against the real services**, and iPhone push isn't built. Phases 1–4
-are complete and merged. Next up: **Phase 6: Reports, mobile parity and quality**.
+**Phase 6: Reports, mobile parity and quality.** Built on `feature/phase-6-quality` (stacked on phase 5), **not yet
+merged** into `develop`. Phase 5 (`feature/phase-5-automation`) is also complete and **not yet merged**. Phases 1–4
+are complete and merged. Next up: **Phase 7: Beta readiness**.
+
+## Phase 6: Reports, mobile parity and quality (completed features)
+- **Reports API** `GET /api/v1/reports?month=YYYY-MM&months=1..24`: monthly income and spending (refunds net out,
+  partial month flagged), spending by category with percentages, trends for the top 5 categories, and personal vs
+  shared (household total only shared spending, never another member's private spending). One currency; other
+  currencies are flagged, not converted.
+- **Web Reports page** with accessible SVG charts (see [ACCESSIBILITY.md](docs/development/ACCESSIBILITY.md)).
+- **Mobile**: new Plan tab (budgets in words, add to savings goals), Accounts (add manually), Reports (all numbers
+  in text), and edit/delete for your own transactions (bank amounts stay as reported).
+- **Accessibility**: axe WCAG 2.2 A/AA scan of 12 screens in Playwright, now 0 violations (2 real issues fixed).
+- **Performance** notes and measurements: [PERFORMANCE.md](docs/development/PERFORMANCE.md).
+- **Maestro** flows in `apps/mobile/.maestro` (sign in → plan → reports → accounts; quick add).
+
+### Verification (Phase 6, run 2026-12-20)
+- API: `ReportIntegrationTest` 5/5 passed.
+- Packages: design-tokens 26, types 13, api-client 10 passed; tsc clean.
+- Web: 40 unit tests passed; lint, tsc, production build clean. Playwright: 10 passed, 4 skipped (desktop-only flows
+  on the mobile project), including the new reports flow and the axe scan on desktop and mobile.
+- Mobile: 25 tests passed; tsc and lint clean; iOS bundle built (1471 modules).
+- Reports page looked at in the browser at desktop and 375 px widths with sample data.
+
+### Phase 6 known gaps
+- **Mobile parity is for daily use, not setup.** Mobile can't yet create or edit bills, income sources, budgets,
+  savings goals or categories, or link a bank; those screens point to the web app.
+- **Maestro flows have not been run**: Maestro isn't installed on this machine.
+- **No manual screen-reader pass** yet (VoiceOver/TalkBack); automated checks only.
+- Performance numbers come from a small local data set; no load test yet.
+- Mobile Jest needs `--forceExit` locally: something keeps a handle open after the suites finish (tests pass).
 
 ## Phase 5: Reminders and notifications (completed features)
 Setup, channels and what's verified: [docs/development/NOTIFICATIONS.md](docs/development/NOTIFICATIONS.md).
