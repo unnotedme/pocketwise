@@ -133,3 +133,12 @@ vector is part of the test suite.
 address, push needs an explicit opt-in from a click, and the wording never shames. iPhone push is reported as
 unavailable rather than faked until the Firebase iOS SDK (or an APNs adapter) is added.
 
+**D27 — Charts without a chart library.** Reports are plain SVG with a table view and keyboard tooltips; series colours
+come from a validated `chartSeries` token. Smaller bundle, and accessibility we control.
+
+**D28 — Social sign-in by ID token, no OAuth client secret on the server.** Clients obtain the provider's signed ID token
+(Google Identity Services, Sign in with Apple JS) and the API verifies it against the provider's published keys. Linking
+is by provider subject; emails only link when the provider says they're verified.
+
+**D29 — Infrastructure as Terraform on AWS ca-central-1.** ECS Fargate behind an ALB with WAF, private RDS, KMS and
+Secrets Manager: managed services, Canadian residency, nothing exposed except the load balancer.

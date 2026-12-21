@@ -3,9 +3,40 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 6: Reports, mobile parity and quality.** Built on `feature/phase-6-quality` (stacked on phase 5), **not yet
-merged** into `develop`. Phase 5 (`feature/phase-5-automation`) is also complete and **not yet merged**. Phases 1–4
-are complete and merged. Next up: **Phase 7: Beta readiness**.
+**Phase 7: Beta readiness.** Engineering work done on `feature/phase-7-beta` (stacked on phase 6, which is stacked on
+phase 5). **None of phases 5–7 is merged into `develop` yet.** The beta itself has not started: it needs a deployed
+staging environment, a legal privacy review and the other gates in
+[BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+## Phase 7: Beta readiness (completed features)
+- **Sign in with Google or Apple** (API + web). ID tokens verified against the providers' keys (signature, issuer,
+  audience, expiry, nonce); accounts link by provider subject; verified emails link existing accounts; an account
+  whose email was never confirmed loses its password and sessions when linked. Buttons appear only when client IDs
+  are configured. Password-less accounts delete with a typed DELETE and see how to add a password.
+- **Download my data**: `GET /api/v1/users/me/export` and Settings → Your data.
+- **Security hardening**: Content Security Policy and HSTS on the web app; Dependabot.
+- **Reviews**: [security review](docs/security/SECURITY_REVIEW.md) and a PIPEDA self-assessment in
+  [PRIVACY_AND_COMPLIANCE.md](docs/product/PRIVACY_AND_COMPLIANCE.md). **Neither is an audit or legal advice.**
+- **Infrastructure**: [Terraform for AWS ca-central-1](infrastructure/terraform/README.md).
+- **Beta plan**: [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+### Verification (Phase 7, run 2026-12-21, final for phases 5–7)
+- API: **219 tests passed**, 0 failures (includes 7 social sign-in tests against a local key server and the export test).
+- Packages: types 13, validation 27, design-tokens 26, api-client 12 passed; tsc clean.
+- Web: 43 unit tests passed; lint and tsc clean; production build succeeded. Playwright: 10 passed, 4 skipped
+  (desktop-only flows on the mobile project), with the CSP on; no CSP violations in the browser console.
+- Mobile: 25 tests passed; tsc and lint clean; iOS bundle 1471 modules.
+- Live dev stack: V6 migration applied; `/auth/providers` and `/users/me/export` checked against the running API.
+- `pnpm audit --prod`: 8 moderate advisories, all in mobile build/test tooling (see security review finding 6).
+
+### Phase 7 known gaps
+- **Google/Apple sign-in is not in the mobile app** (needs native modules and provider setup); the API accepts the
+  tokens the native SDKs produce, including Apple's hashed nonce.
+- **Not tested against the real Google or Apple services**: no client IDs here. Tests use a local key server.
+- **Terraform has not been validated, planned or applied** (Terraform isn't installed in this environment).
+- Open security findings: KMS cipher for bank tokens (bank linking off in production), per-instance rate limiter
+  (API pinned to 1 instance), `'unsafe-inline'` scripts in the CSP, no MFA.
+- No penetration test, no lawyer review, no manual screen-reader pass.
 
 ## Phase 6: Reports, mobile parity and quality (completed features)
 - **Reports API** `GET /api/v1/reports?month=YYYY-MM&months=1..24`: monthly income and spending (refunds net out,

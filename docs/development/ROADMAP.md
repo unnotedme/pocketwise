@@ -11,7 +11,7 @@ A feature is not "done" while any part of it is a placeholder.
 | 4 | Bank connectivity | Provider port, mock adapter, Plaid sandbox, link/exchange, encrypted tokens, sync, dedup, pending→posted, webhooks, reconnect/revoke, optional "connect a bank" in onboarding step 6 | **Complete for development and sandbox (see PROJECT_STATUS.md); production needs a KMS cipher** |
 | 5 | Automation | Notifications model, preferences, scheduler (timezone-aware, idempotent), email (Resend), FCM, Web Push, retries | **Complete** (FCM, Resend and real browser push not verified against the live services; iPhone push not built) |
 | 6 | Mobile & reporting | Mobile feature parity, reports with accessible charts, a11y audit, performance, Playwright + Maestro E2E | **Complete with gaps** (mobile parity covers daily use, not setup; Maestro flows written but not run; manual a11y pass not done) |
-| 7 | Beta | Production infra (IaC), security review, privacy review (PIPEDA), Google/Apple sign-in, docs, beta program | |
+| 7 | Beta | Production infra (IaC), security review, privacy review (PIPEDA), Google/Apple sign-in, docs, beta program | **Engineering complete with gaps**: Google/Apple sign-in on web only; Terraform not validated or applied; reviews are self-assessments (legal review and pen test still needed); beta not started |
 
 ## Scope notes
 

@@ -117,6 +117,14 @@ Design notes:
 | `notification_settings` | user_id PK, bill_lead_days 0–14, quiet_start/quiet_end (both or neither), last_checked_at |
 | `push_subscriptions` | user_id, kind FCM/WEB_PUSH, token (device token or endpoint), p256dh/auth_secret (Web Push only, CHECK), platform. **Unique (kind, token)** |
 
+## Implemented (Phase 7) — V6 `social_sign_in`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `user_identities` | user_id (CASCADE), provider GOOGLE/APPLE, subject (the provider's stable account id, never the email), created_at, last_used_at. **Unique (provider, subject)**. Deleted on account deletion |
+
+`users.password_hash` was already nullable; Google/Apple-only accounts have none.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |
