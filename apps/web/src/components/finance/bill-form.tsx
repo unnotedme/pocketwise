@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Bill } from '@pocketwise/types';
+import type { Bill, Ownership } from '@pocketwise/types';
 import { billSchema, type BillInput } from '@pocketwise/validation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
 import { useToday } from '@/lib/format';
 import { useAccounts, useCategories, useInvalidateFinance } from '@/lib/queries';
+import { ResponsibleSelect, ShareCheckbox } from '@/components/household/share-fields';
 import { AccountSelect, CategorySelect } from './pickers';
 import { ScheduleFields, toSchedulePayload } from './schedule-fields';
 import { useSyncSelectsWithOptions } from './use-default-account';
@@ -38,6 +39,10 @@ export function BillForm({
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const [formError, setFormError] = useState<string | null>(null);
+  const [ownership, setOwnership] = useState<Ownership>(bill?.ownership ?? 'PRIVATE');
+  const [responsible, setResponsible] = useState<string>(
+    bill && bill.responsibleUserId !== bill.ownerUserId ? bill.responsibleUserId : '',
+  );
   const form = useForm<BillInput>({
     resolver: zodResolver(billSchema),
     defaultValues: {
@@ -76,6 +81,8 @@ export function BillForm({
           autopay: v.autopay,
           reminderDaysBefore: v.reminderDaysBefore,
           notes: v.notes || null,
+          ownership,
+          responsibleUserId: ownership === 'SHARED' && responsible ? responsible : null,
         };
         try {
           const saved = bill ? await api.bills.update(bill.id, body) : await api.bills.create(body);
@@ -111,6 +118,13 @@ export function BillForm({
           <AccountSelect accounts={accounts} current={bill?.accountId} {...register('accountId')} />
         </Field>
       </div>
+      <ShareCheckbox
+        ownership={ownership}
+        onChange={setOwnership}
+        noun="bill"
+        hint="Every member sees it and anyone can mark it paid. Only you can change it."
+      />
+      {ownership === 'SHARED' && <ResponsibleSelect value={responsible} onChange={setResponsible} />}
       {!compact && (
         <>
           <Checkbox

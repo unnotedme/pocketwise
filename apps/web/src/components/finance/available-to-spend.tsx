@@ -49,7 +49,7 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
               {a.overdueBills !== '0.00' && <span className="block text-text-secondary">includes {money(a.overdueBills, c)} past due</span>}
             </dt>
             <dd className="text-right tabular-nums">−{money(a.billsDue, c)}</dd>
-            <dt>Planned savings <span className="text-text-secondary">(savings goals arrive later)</span></dt>
+            <dt>Planned savings <span className="text-text-secondary">(still to put toward your goals this month)</span></dt>
             <dd className="text-right tabular-nums">−{money(a.plannedSavings, c)}</dd>
             <dt className="border-t border-border pt-1 font-semibold">Available to spend</dt>
             <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{money(a.amount, c)}</dd>
