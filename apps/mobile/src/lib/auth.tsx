@@ -1,6 +1,7 @@
 import type { LoginRequest, RegisterRequest, User } from '@pocketwise/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, onSessionExpired } from './api';
+import { disablePushForSignOut } from './push';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       logout: async () => {
         try {
+          await disablePushForSignOut();
           await api.auth.logout();
         } finally {
           clear();
