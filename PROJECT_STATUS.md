@@ -3,8 +3,70 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 2: Personal budgeting.** Complete on branch `feature/phase-2-personal-budgeting`; see "Verification (Phase 2)".
-Phase 1 (Foundation) is complete. Next up: **Phase 3: Household & budgets** (budgets and savings goals moved here, see ROADMAP).
+**Phase 3: Household & budgets.** Complete on branch `feature/phase-3-household` (not yet merged to `develop`);
+see "Verification (Phase 3)". Phases 1 and 2 are complete and merged. Next up: **Phase 4: Bank connectivity**.
+
+## Phase 3: Household & budgets (completed features)
+
+### API
+- Flyway `V3__households_budgets_goals`: households, household_members, household_invitations, budgets,
+  savings_goals, savings_contributions; `ownership` + `household_id` on transactions, bills and income sources.
+- **Households:** create (verified email required), rename, close; one household per user; roles OWNER/MEMBER with
+  at least one owner; invite by email (max 8 incl. pending, 14-day expiry, no token in the email); accept/decline by
+  the verified invitee only; remove member, change role, leave (owner handover, last member closes it). Audited.
+- **Privacy enforcement on every phase 2 resource:** records are private by default; shared records are read-only to
+  other members, with account details withheld; 403 for members who can see a record, 404 for everyone else.
+  `scope=MINE|HOUSEHOLD` on transactions, bills and bill occurrences.
+- **Shared bills:** any member can pay; payments belong to the payer; a responsible member carries the bill in their
+  available-to-spend.
+- **Budgets:** monthly, personal or household, overall or per category; calm progress (on track / getting close / over).
+- **Savings goals:** personal or household; contributions and withdrawals; suggested monthly amount for a target
+  date. **Planned savings now reduce available-to-spend.**
+- **Household summary** and **contribution calculator** (equal, by income, custom percentages, fixed amounts) with
+  the arithmetic, cents allocated by largest remainder.
+- Account deletion leaves the household first and reopens bills the deleted user had paid for others.
+
+### Web
+- Household page (start or join, invitations, members and roles, leave or close, summary, calculator), Budgets page,
+  Savings goals page; all three are now in the nav.
+- "Share with <household>" on transaction, bill and income forms; "Who usually pays it" for shared bills.
+- Transactions and Bills: toggle between your own items and everything shared in the household; other members'
+  shared transactions open as a read-only summary.
+
+### Mobile
+- Household tab (replaces the placeholder): confirm-email prompt, invitations, start a household, shared overview,
+  household budgets and goals, equal and by-income splits.
+- Quick Add can share an expense with the household (off by default).
+
+### Shared packages
+- `types`: Ownership, RecordScope, household, budget, goal and contribution types; sharing fields on phase 2 types.
+- `validation`: household name, invite, budget, goal and goal-contribution schemas.
+- `api-client`: `household`, `budgets` and `goals` namespaces; `scope` on bills and bill occurrences.
+
+## Verification (Phase 3, run on 2026-12-20)
+| Check | Result |
+| --- | --- |
+| API `./mvnw test` (JUnit 5 + Testcontainers PostgreSQL) | **140 passed**, 0 failed (41 new: 25 household integration tests covering membership, privacy per endpoint, shared bills, budgets, goals and the calculator; 16 allocation, monthly-equivalent and calculator unit tests) |
+| `packages/*` Vitest + `tsc` | **68 passed**; types check clean |
+| Web Vitest + RTL | **21 passed** (5 new: share checkbox, calculator, progress bar) |
+| Web `eslint`, `tsc --noEmit`, `next build` | Clean / succeeded (Budgets, Household and Savings routes now real pages) |
+| Mobile jest-expo + RNTL | **11 passed** (4 new: household tab, sharing from Quick Add) |
+| Mobile `tsc`, `expo lint`, `expo export --platform ios` | Clean / bundle succeeded |
+| Playwright E2E against the live stack (desktop Chromium + Pixel 7) | **5 passed, 1 skipped** (the two-person household flow runs on desktop only): register and confirm two users via Mailpit → create household → invite → accept → private and shared expenses and a shared bill → the other member sees only shared items, read-only → calculator splits $90 into $45 / $45 |
+| Visual check with the seeded household (web) | Household summary, calculator (equal and by income), budgets and goals reviewed; totals verified by hand |
+
+Bugs found and fixed during verification: calculator results showed a doubled percent sign; header buttons wrapped
+next to long page descriptions; the seed script filed the demo groceries under the Utilities category.
+
+## Phase 3 known gaps / limitations
+- **Mobile:** inviting, removing members, roles, leaving, budgets and goals editing, custom-percentage and fixed
+  splits, and sharing bills or income are web-only for now. Mobile changes weren't run in the simulator this phase
+  (unit tests and the iOS bundle only).
+- Splitting a single transaction between members (`transaction_splits`) is deferred; whole transactions are shared.
+- No household-scoped calendar yet; the calendar shows your own bills plus shared bills you're responsible for.
+- Budgets are monthly only; no rollover, and the "Reports" half of the old "Budgets & Reports" item moves to phase 6.
+- Invitations are emailed through the dev mail catcher only; no in-app notification until phase 5.
+- Household goals don't reduce anyone's available-to-spend (by design, D18); only personal plans do.
 
 ## Phase 2: Personal budgeting (completed features)
 
@@ -64,7 +126,8 @@ reactive form reset could wipe text being typed.
 ## Running the iOS app locally
 1. `docker compose up -d postgres mailpit`, then the API: `PORT=8088 ./mvnw spring-boot:run` (in `apps/api`).
 2. `apps/mobile/.env.local` (git-ignored): `EXPO_PUBLIC_API_URL=http://localhost:8088`.
-3. `python3 scripts/seed-dev-data.py` creates a demo user with sample data (local APIs only).
+3. `python3 scripts/seed-dev-data.py` creates a demo user and a partner in a shared household "Maple Street",
+   with sample data (local APIs and Mailpit only).
 4. `pnpm --filter @pocketwise/mobile ios` (or `npx expo prebuild -p ios`, then open
    `apps/mobile/ios/Pocketwise.xcworkspace` in Xcode and press Run while `npx expo start` is running).
    Needs Xcode selected (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`) and CocoaPods.
@@ -154,18 +217,20 @@ reactive form reset could wipe text being typed.
 - Spring Boot warns that springdoc is enabled by default. It is explicitly disabled in the `prod` profile.
 
 ## Outstanding tasks for later phases
-Household selector and notifications bell in the web header (these depend on phases 3 and 5).
+Notifications bell in the web header (phase 5). A household selector isn't needed while users have one household (A1).
 Everything listed in [docs/development/ROADMAP.md](docs/development/ROADMAP.md) for phases 2–7.
 
 ## Technical decisions
-See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D12). Phase 2 added D9–D12: embedded
+See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) (D1–D18). Phase 3 added D13–D18: records
+belong to people while plans can belong to a household, clean leaving, token-free invitations, any member pays a
+shared bill with one responsible member, household budgets on default categories, and planned savings plus a
+stateless calculator. Phase 2 added D9–D12: embedded
 recurrence with lazy idempotent occurrences, derived states and balances, conservative available-to-spend, and linked
 payment transactions. Highlights: modular monolith;
 Spring Boot 4.x; JWT + rotating refresh tokens; same-origin web proxy; mobile uses StyleSheet + tokens instead of
 NativeWind; secondary text colour darkened for WCAG AA; VARCHAR + CHECK constraints instead of CHAR/enums.
 
-## Next steps (Phase 3, Household & budgets)
-1. Households, invitations and roles; add ownership checks to every phase 2 endpoint (with tests per endpoint).
-2. Shared bills and transactions; private records never visible to other members.
-3. Budgets (personal and household) and savings goals; planned contributions reduce available-to-spend.
-4. Combined household dashboard and contribution calculator.
+## Next steps (Phase 4, Bank connectivity)
+1. Merge `feature/phase-3-household` into `develop` after review.
+2. Provider port and mock adapter; Plaid sandbox link/exchange with encrypted access tokens (never sent to clients).
+3. Sync with deduplication, pending → posted, webhooks (signature-verified, idempotent), reconnect and revoke.
