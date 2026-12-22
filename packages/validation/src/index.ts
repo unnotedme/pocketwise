@@ -43,6 +43,24 @@ export const displayNameSchema = z
 
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES, { message: 'Choose a supported currency' });
 
+/**
+ * The device's timezone if it names a region the server accepts (e.g. "America/Toronto"),
+ * otherwise DEFAULT_TIMEZONE. Browsers on many Linux machines and privacy-hardened browsers
+ * report plain "UTC" or "Etc/…", which would otherwise make sign-up fail.
+ */
+export function deviceTimezone(reported?: string | null): string {
+  let zone = reported;
+  if (zone === undefined) {
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      zone = null;
+    }
+  }
+  if (!zone || zone.startsWith('Etc/') || !/^[A-Za-z]+\/[A-Za-z0-9_+\-/]+$/.test(zone)) return DEFAULT_TIMEZONE;
+  return zone;
+}
+
 export const timezoneSchema = z
   .string()
   .min(1, 'Choose a timezone')

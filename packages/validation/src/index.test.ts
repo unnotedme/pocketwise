@@ -159,3 +159,15 @@ describe('notificationSettingsSchema', () => {
     expect(same.success).toBe(false);
   });
 });
+
+describe('deviceTimezone', () => {
+  it('keeps a region timezone the server accepts', async () => {
+    const { deviceTimezone } = await import('./index');
+    expect(deviceTimezone('America/Toronto')).toBe('America/Toronto');
+    expect(deviceTimezone('America/Argentina/Buenos_Aires')).toBe('America/Argentina/Buenos_Aires');
+  });
+  it('falls back to the default for UTC-only or missing zones', async () => {
+    const { deviceTimezone, DEFAULT_TIMEZONE } = await import('./index');
+    for (const zone of ['UTC', 'Etc/UTC', 'Etc/GMT+5', 'GMT', '', null]) expect(deviceTimezone(zone)).toBe(DEFAULT_TIMEZONE);
+  });
+});
