@@ -3,8 +3,8 @@
 _Last updated: 2026-12-20_
 
 ## Current stage
-**Phase 7: Beta readiness.** Engineering work done on `feature/phase-7-beta` (stacked on phase 6, which is stacked on
-phase 5). **None of phases 5–7 is merged into `develop` yet.** The beta itself has not started: it needs a deployed
+**Phase 7: Beta readiness.** Engineering work done; phases 5–7 are merged into `develop` and `main`, which are
+on GitHub at https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed
 staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
