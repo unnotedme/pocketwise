@@ -6,6 +6,7 @@ import { Amount } from '@/components/finance/amount';
 import { BillStatusBadge } from '@/components/finance/status-badge';
 import { ContributionCalculator } from '@/components/household/contribution-calculator';
 import { CreateHousehold, MembersCard, ReceivedInvitations } from '@/components/household/manage';
+import { SettleUpCard } from '@/components/household/settle-up';
 import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
 import { ProgressBar } from '@/components/plans/progress-bar';
 import { Alert } from '@/components/ui/alert';
@@ -49,6 +50,7 @@ export default function HouseholdPage() {
           {summary.error && <Alert tone="error">We couldn’t load the household summary. Please try again.</Alert>}
           {summary.isLoading && <Spinner label="Loading household summary" />}
           {summary.data && <Overview s={summary.data} />}
+          {user && <SettleUpCard me={user.id} />}
           {summary.data && (
             <ContributionCalculator
               members={summary.data.members}
