@@ -159,6 +159,11 @@ public class Transaction extends BaseEntity {
         return t.length() <= 200 ? t : t.substring(0, 200);
     }
 
+    /** Sets the category chosen by a category rule (no other field changes). */
+    public void categorize(UUID categoryId) {
+        this.categoryId = categoryId;
+    }
+
     public void softDelete(Instant at) {
         this.deletedAt = at;
     }
