@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Amount } from '@/components/finance/amount';
 import { BillForm } from '@/components/finance/bill-form';
 import { PaymentDialog, type PaymentTarget } from '@/components/finance/payment-dialog';
+import { RecurringSuggestions } from '@/components/finance/recurring-suggestions';
 import { BillStatusBadge } from '@/components/finance/status-badge';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +86,7 @@ export default function BillsPage() {
       {actionError && <Alert tone="error" className="mb-4">{actionError}</Alert>}
       {(bills.error || occurrences.error) && <Alert tone="error" className="mb-4">We couldn’t load your bills. Please try again.</Alert>}
       {(bills.isLoading || occurrences.isLoading) && <Spinner label="Loading bills" />}
+      {scope === 'MINE' && <RecurringSuggestions />}
 
       {bills.data && bills.data.length === 0 && scope === 'HOUSEHOLD' && (
         <EmptyState icon={Receipt} title="No shared bills yet" description="Tick “Share this bill” when you add or edit a bill and it shows up here for everyone." />

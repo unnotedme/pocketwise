@@ -6,3 +6,4 @@ export * from './household';
 export * from './bank';
 export * from './notifications';
 export * from './reports';
+export * from './moneytools';

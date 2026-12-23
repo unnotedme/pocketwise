@@ -1,4 +1,17 @@
 import type {
+  AffordRequest,
+  AffordResult,
+  CategoryRule,
+  CategoryRuleRequest,
+  CsvLayout,
+  Forecast,
+  ImportPreview,
+  ImportRequest,
+  RecurringSuggestion,
+  SettleUp,
+  Settlement,
+  SettlementRequest,
+  StatementImport,
   SocialProvider,
   SocialSignInRequest,
   Account,
@@ -95,6 +108,8 @@ interface RequestOptions {
   /** Return the body as text instead of parsing JSON (exports keep their exact formatting). */
   asText?: boolean;
   body?: unknown;
+  /** Multipart upload; the browser sets the boundary header. */
+  form?: FormData;
   auth?: boolean;
   /** Internal: prevents infinite refresh loops. */
   retried?: boolean;
@@ -113,7 +128,7 @@ export function createApiClient(options: ApiClientOptions) {
 
   async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
     const headers = baseHeaders();
-    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (opts.body !== undefined && !opts.form) headers['Content-Type'] = 'application/json';
     const access = options.tokens.getAccessToken();
     if (opts.auth !== false && access) headers.Authorization = `Bearer ${access}`;
 
@@ -122,7 +137,7 @@ export function createApiClient(options: ApiClientOptions) {
       response = await doFetch(`${options.baseUrl}/api/v1${path}`, {
         method,
         headers,
-        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        body: opts.form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
         credentials: options.clientType === 'web' ? 'same-origin' : 'omit',
       });
     } catch (cause) {
@@ -280,6 +295,35 @@ export function createApiClient(options: ApiClientOptions) {
       skip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/skip`),
       unskip: (id: string) => raw<BillOccurrence>('POST', `/bill-occurrences/${id}/unskip`),
     },
+    categoryRules: {
+      list: () => raw<CategoryRule[]>('GET', '/category-rules'),
+      create: (body: CategoryRuleRequest) => raw<CategoryRule>('POST', '/category-rules', { body }),
+      update: (id: string, body: CategoryRuleRequest) => raw<CategoryRule>('PUT', `/category-rules/${id}`, { body }),
+      remove: (id: string) => raw<void>('DELETE', `/category-rules/${id}`),
+    },
+    imports: {
+      /** Reads a bank CSV/OFX/QFX file and shows what would be imported; saves nothing. */
+      preview: (accountId: string, file: Blob, fileName: string, layout?: Partial<CsvLayout> | null) => {
+        const form = new FormData();
+        form.append('file', file, fileName);
+        if (layout) form.append('layout', new Blob([JSON.stringify(layout)], { type: 'application/json' }));
+        return raw<ImportPreview>('POST', `/imports/preview${query({ accountId })}`, { form });
+      },
+      create: (body: ImportRequest) => raw<StatementImport>('POST', '/imports', { body }),
+      list: () => raw<StatementImport[]>('GET', '/imports'),
+      undo: (id: string) => raw<StatementImport>('DELETE', `/imports/${id}`),
+    },
+    recurring: {
+      suggestions: () => raw<RecurringSuggestion[]>('GET', '/recurring-suggestions'),
+      dismiss: (merchantKey: string) =>
+        raw<void>('POST', '/recurring-suggestions/dismissals', { body: { merchantKey } }),
+      restore: (merchantKey: string) =>
+        raw<void>('DELETE', '/recurring-suggestions/dismissals', { body: { merchantKey } }),
+    },
+    forecast: {
+      get: (days = 60, everyday = true) => raw<Forecast>('GET', `/forecast${query({ days, everyday })}`),
+      afford: (body: AffordRequest) => raw<AffordResult>('POST', '/forecast/afford', { body }),
+    },
     household: {
       mine: () => raw<MyHousehold>('GET', '/household'),
       create: (name: string) => raw<MyHousehold>('POST', '/household', { body: { name } }),
@@ -294,6 +338,9 @@ export function createApiClient(options: ApiClientOptions) {
       setRole: (userId: string, role: HouseholdRole) =>
         raw<MyHousehold>('PUT', `/household/members/${userId}/role`, { body: { role } }),
       summary: () => raw<HouseholdSummary>('GET', '/household/summary'),
+      settleUp: () => raw<SettleUp>('GET', '/household/settle-up'),
+      recordSettlement: (body: SettlementRequest) => raw<Settlement>('POST', '/household/settlements', { body }),
+      removeSettlement: (id: string) => raw<void>('DELETE', `/household/settlements/${id}`),
       contributions: (body: ContributionRequest) =>
         raw<ContributionResult>('POST', '/household/contributions', { body }),
     },

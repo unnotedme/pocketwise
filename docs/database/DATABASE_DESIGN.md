@@ -125,6 +125,19 @@ Design notes:
 
 `users.password_hash` was already nullable; Google/Apple-only accounts have none.
 
+## Implemented (Phase 8) — V7 `money_tools`
+
+| Table | Key columns / constraints |
+| --- | --- |
+| `category_rules` | owner_user_id, match_text (lowercase, ≥ 2 chars), category_id (CASCADE). **Unique (owner, match_text)** |
+| `transaction_imports` | owner_user_id, account_id, file_name, format CSV/OFX, imported_count, skipped_count, undone_at. The file itself and any account numbers in it are never stored |
+| `transactions` (new columns) | `import_id`, `import_fingerprint` (≤ 80 chars); source may be `FILE_IMPORT`. **Unique (account_id, import_fingerprint) where not deleted**, so a line can't be imported twice |
+| `recurring_dismissals` | **PK (owner_user_id, merchant_key)**: merchants marked “Not a bill” |
+| `household_settlements` | household_id, from_user_id, to_user_id (CHECK from ≠ to), amount > 0, currency, settled_on, note, recorded_by_user_id, deleted_at |
+
+Account deletion erases rules, imports and dismissals with the person's other financial data; settle-up payments stay
+with the household (the deleted person shows as “Former member”). All five are in the data export.
+
 ## Planned schema (later milestones)
 
 | Table | Milestone | Key columns / constraints |

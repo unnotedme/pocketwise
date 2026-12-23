@@ -173,6 +173,31 @@ public class GoalService {
         return total;
     }
 
+    /**
+     * Planned contributions for the months after this one (keyed by month), for the forecast. Each goal
+     * contributes its planned monthly amount until it would be fully funded.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<YearMonth, BigDecimal> plannedFutureMonths(UUID userId, String currency, LocalDate today, int months) {
+        YearMonth ym = YearMonth.from(today);
+        java.util.Map<YearMonth, BigDecimal> out = new java.util.TreeMap<>();
+        for (SavingsGoal g : goals.findPersonal(userId)) {
+            if (g.getPlannedMonthlyContribution() == null || !g.getCurrency().equals(currency)) {
+                continue;
+            }
+            BigDecimal remaining = g.getTargetAmount().subtract(contributions.totalFor(g.getId()));
+            BigDecimal done = contributions.totalByUserBetween(g.getId(), userId, ym.atDay(1), ym.atEndOfMonth());
+            BigDecimal leftThisMonth = g.getPlannedMonthlyContribution().subtract(done.max(BigDecimal.ZERO)).max(BigDecimal.ZERO);
+            remaining = remaining.subtract(leftThisMonth.min(remaining.max(BigDecimal.ZERO)));
+            for (int i = 1; i <= months && remaining.signum() > 0; i++) {
+                BigDecimal amount = g.getPlannedMonthlyContribution().min(remaining);
+                out.merge(ym.plusMonths(i), amount, BigDecimal::add);
+                remaining = remaining.subtract(amount);
+            }
+        }
+        return out;
+    }
+
     private void apply(SavingsGoal g, GoalRequest r, LocalDate today) {
         BigDecimal target = MoneyMath.parse(r.targetAmount().strip());
         BigDecimal planned = r.plannedMonthlyContribution() == null || r.plannedMonthlyContribution().isBlank() ? null

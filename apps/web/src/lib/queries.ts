@@ -27,6 +27,11 @@ export const financeKeys = {
   calendar: (from: LocalDate, to: LocalDate) => ['finance', 'calendar', from, to] as const,
   bankStatus: ['finance', 'bank', 'status'] as const,
   bankConnections: ['finance', 'bank', 'connections'] as const,
+  categoryRules: ['finance', 'category-rules'] as const,
+  imports: ['finance', 'imports'] as const,
+  recurring: ['finance', 'recurring-suggestions'] as const,
+  forecast: (days: number, everyday: boolean) => ['finance', 'forecast', days, everyday] as const,
+  settleUp: ['finance', 'household', 'settle-up'] as const,
 };
 
 export function useInvalidateFinance() {
@@ -86,3 +91,20 @@ export const useCalendar = (from: LocalDate, to: LocalDate) =>
     queryFn: () => api.calendar(from, to),
     placeholderData: keepPreviousData,
   });
+
+export const useCategoryRules = () => useQuery({ queryKey: financeKeys.categoryRules, queryFn: api.categoryRules.list });
+
+export const useImports = () => useQuery({ queryKey: financeKeys.imports, queryFn: api.imports.list });
+
+export const useRecurringSuggestions = () =>
+  useQuery({ queryKey: financeKeys.recurring, queryFn: api.recurring.suggestions });
+
+export const useForecast = (days: number, everyday: boolean) =>
+  useQuery({
+    queryKey: financeKeys.forecast(days, everyday),
+    queryFn: () => api.forecast.get(days, everyday),
+    placeholderData: keepPreviousData,
+  });
+
+export const useSettleUp = (enabled: boolean) =>
+  useQuery({ queryKey: financeKeys.settleUp, queryFn: api.household.settleUp, enabled });

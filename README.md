@@ -7,7 +7,9 @@ Pocketwise is a personal and household budgeting app for individuals and couples
 needs to be paid next? How much can I safely spend?*
 
 **Status:** all seven planned phases are built and tested, from accounts and bills to households, bank
-connections (sandbox only), reminders, reports and Google/Apple sign-in. It is **not deployed or in public use
+connections (sandbox only), reminders, reports and Google/Apple sign-in. Phase 8 adds money tools on the web:
+statement import (CSV/OFX/QFX), category rules, bill suggestions, a balance forecast with “Can I afford this?”
+and household settle-up. It is **not deployed or in public use
 yet**: the beta still needs a staging environment, an independent security test and a legal privacy review.
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what is done and what isn't.
 

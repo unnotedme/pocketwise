@@ -32,6 +32,9 @@ public class FinancialDataEraser {
             "DELETE FROM income_occurrences WHERE owner_user_id = ?",
             "DELETE FROM income_sources WHERE owner_user_id = ?",
             "DELETE FROM transactions WHERE owner_user_id = ?",
+            "DELETE FROM transaction_imports WHERE owner_user_id = ?",
+            "DELETE FROM category_rules WHERE owner_user_id = ?",
+            "DELETE FROM recurring_dismissals WHERE owner_user_id = ?",
             "DELETE FROM financial_accounts WHERE owner_user_id = ?",
             // Tokens were already revoked at the provider and cleared (BankConnectionService).
             "DELETE FROM financial_connections WHERE owner_user_id = ?",

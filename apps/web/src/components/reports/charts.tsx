@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
  * a hover/focus tooltip and a "Show as table" view with the same numbers.
  */
 
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(640);
   useEffect(() => {
@@ -32,7 +32,7 @@ export function niceMax(value: number): number {
   return 10 * exp;
 }
 
-function compactMoney(value: number, currency: string, locale: string) {
+export function compactMoney(value: number, currency: string, locale: string) {
   return new Intl.NumberFormat(locale, { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(value);
 }
 
@@ -86,7 +86,7 @@ function Legend({ items }: { items: { label: string; color: string }[] }) {
   );
 }
 
-function Tooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
+export function Tooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
   const left = Math.min(Math.max(8, x - 90), width - 188);
   return (
     <div

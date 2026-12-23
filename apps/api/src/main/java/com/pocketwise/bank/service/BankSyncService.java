@@ -5,6 +5,7 @@ import com.pocketwise.account.repository.FinancialAccountRepository;
 import com.pocketwise.bank.config.BankIntegration;
 import com.pocketwise.bank.entity.ConnectionStatus;
 import com.pocketwise.bank.entity.FinancialConnection;
+import com.pocketwise.category.rule.CategoryRuleService;
 import com.pocketwise.bank.provider.BankDataProvider;
 import com.pocketwise.bank.provider.ProviderException;
 import com.pocketwise.bank.provider.ProviderModels.ProviderAccount;
@@ -60,10 +61,12 @@ public class BankSyncService {
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final CategoryRuleService rules;
 
     public BankSyncService(FinancialConnectionRepository connections, FinancialAccountRepository accounts,
             TransactionRepository transactions, UserRepository users, BankIntegration bank, UserDates dates,
-            JdbcTemplate jdbc, ApplicationEventPublisher events, Clock clock) {
+            JdbcTemplate jdbc, ApplicationEventPublisher events, Clock clock, CategoryRuleService rules) {
+        this.rules = rules;
         this.connections = connections;
         this.accounts = accounts;
         this.transactions = transactions;
@@ -175,10 +178,11 @@ public class BankSyncService {
     private Counts apply(FinancialConnection c, User owner, Batch batch, Map<String, FinancialAccount> byProviderId,
             Instant now) {
         Counts counts = new Counts();
+        CategoryRuleService.Matcher matcher = rules.matcher(owner.getId());
         for (ProviderTransaction tx : batch.added) {
             FinancialAccount account = byProviderId.get(tx.providerAccountId());
             if (account != null) {
-                importOne(owner, account, tx, now, counts);
+                importOne(owner, account, tx, now, counts, matcher);
             }
         }
         for (ProviderTransaction tx : batch.modified) {
@@ -193,7 +197,7 @@ public class BankSyncService {
                         tx.description());
                 counts.updated++;
             } else {
-                importOne(owner, account, tx, now, counts);
+                importOne(owner, account, tx, now, counts, matcher);
             }
         }
         List<UUID> accountIds = byProviderId.values().stream().map(FinancialAccount::getId).toList();
@@ -211,7 +215,8 @@ public class BankSyncService {
         return counts;
     }
 
-    private void importOne(User owner, FinancialAccount account, ProviderTransaction tx, Instant now, Counts counts) {
+    private void importOne(User owner, FinancialAccount account, ProviderTransaction tx, Instant now, Counts counts,
+            CategoryRuleService.Matcher matcher) {
         if (tx.amount().signum() <= 0
                 || transactions.findByProviderId(account.getId(), tx.providerTransactionId()).isPresent()) {
             return; // already imported (or deleted by the user): never duplicate
@@ -239,7 +244,9 @@ public class BankSyncService {
         }
         Transaction t = new Transaction(owner.getId(), TransactionSource.BANK_IMPORT);
         String currency = tx.currency() == null ? account.getCurrency() : tx.currency();
-        t.apply(account.getId(), null, BankCategoryMapper.categoryFor(tx.category(), direction),
+        // The user's own rules win over the bank's category.
+        UUID ruleCategory = matcher.categoryFor(tx.description(), direction.name());
+        t.apply(account.getId(), null, ruleCategory != null ? ruleCategory : BankCategoryMapper.categoryFor(tx.category(), direction),
                 truncate(tx.description(), 200), tx.amount(), currency, direction, tx.date(), status, null, null);
         t.importFromBank(tx.providerTransactionId(), tx.description());
         transactions.save(t);

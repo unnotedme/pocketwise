@@ -24,11 +24,14 @@ const BILL_FREQUENCIES = ['MONTHLY', 'WEEKLY', 'BIWEEKLY', 'TWICE_MONTHLY', 'QUA
 
 export function BillForm({
   bill,
+  prefill,
   onDone,
   submitLabel,
   compact = false,
 }: {
   bill?: Bill;
+  /** Starting values for a new bill (e.g. from a detected repeating charge). */
+  prefill?: { name: string; amount: string; categoryId: string | null; frequency: (typeof BILL_FREQUENCIES)[number]; startDate: string };
   onDone: (b: Bill) => void;
   submitLabel?: string;
   /** Onboarding: hide the less common fields. */
@@ -46,13 +49,13 @@ export function BillForm({
   const form = useForm<BillInput>({
     resolver: zodResolver(billSchema),
     defaultValues: {
-      name: bill?.name ?? '',
-      amount: bill?.amount ?? '',
-      categoryId: bill?.categoryId ?? '',
+      name: bill?.name ?? prefill?.name ?? '',
+      amount: bill?.amount ?? prefill?.amount ?? '',
+      categoryId: bill?.categoryId ?? prefill?.categoryId ?? '',
       accountId: bill?.accountId ?? '',
       schedule: {
-        frequency: bill?.schedule.frequency ?? 'MONTHLY',
-        startDate: bill?.nextDueDate ?? bill?.schedule.startDate ?? today,
+        frequency: bill?.schedule.frequency ?? prefill?.frequency ?? 'MONTHLY',
+        startDate: bill?.nextDueDate ?? bill?.schedule.startDate ?? prefill?.startDate ?? today,
         dayOfMonth: bill?.schedule.dayOfMonth ?? '',
         secondDayOfMonth: bill?.schedule.secondDayOfMonth ?? '',
         endDate: bill?.schedule.endDate ?? '',

@@ -6,7 +6,7 @@ import { registerAndOnboard } from './helpers';
  * Phase 6: reports against the live stack, and an automated WCAG 2.2 A/AA scan of the main screens.
  * Automated scans catch only part of WCAG; the manual checklist is in docs/development/ACCESSIBILITY.md.
  */
-const PAGES = ['/dashboard', '/transactions', '/income', '/bills', '/calendar', '/accounts', '/household', '/budgets', '/reports', '/savings', '/notifications', '/settings'];
+const PAGES = ['/dashboard', '/transactions', '/transactions/import', '/transactions/rules', '/forecast', '/income', '/bills', '/calendar', '/accounts', '/household', '/budgets', '/reports', '/savings', '/notifications', '/settings'];
 
 test('an expense shows up in reports, chart and table alike', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Runs once, on desktop.');
