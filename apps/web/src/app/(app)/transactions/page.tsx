@@ -10,7 +10,8 @@ import {
   type RecordScope,
   type TransactionFilter,
 } from '@pocketwise/types';
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus, Search, Upload, Wand2 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Amount } from '@/components/finance/amount';
 import { CategoryLabel, useCategoryMap } from '@/components/finance/category-label';
@@ -94,9 +95,17 @@ export default function TransactionsPage() {
         title="Transactions"
         description="Everything you’ve recorded, newest first."
         actions={
-          <Button onClick={() => setEditing('new')}>
-            <Plus className="h-4 w-4" aria-hidden /> Add transaction
-          </Button>
+          <>
+            <Button asChild variant="secondary">
+              <Link href="/transactions/import"><Upload className="h-4 w-4" aria-hidden /> Import statement</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/transactions/rules"><Wand2 className="h-4 w-4" aria-hidden /> Category rules</Link>
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="h-4 w-4" aria-hidden /> Add transaction
+            </Button>
+          </>
         }
       />
 
