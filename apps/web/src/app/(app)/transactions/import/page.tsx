@@ -56,6 +56,8 @@ export default function ImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'preview' | 'import' | null>(null);
   const [done, setDone] = useState<StatementImport | null>(null);
+  // Changing the key clears the native file input after an import.
+  const [fileKey, setFileKey] = useState(0);
 
   const account = accountId || manual[0]?.id || '';
 
@@ -106,6 +108,7 @@ export default function ImportPage() {
       setDone(result);
       setPreview(null);
       setFile(null);
+      setFileKey((k) => k + 1);
       await invalidate();
     } catch (e) {
       setError(applyApiError(e));
@@ -171,6 +174,7 @@ export default function ImportPage() {
             </Field>
             <Field label="Statement file">
               <Input
+                key={fileKey}
                 type="file"
                 accept=".csv,.ofx,.qfx,.txt,text/csv"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setDone(null); }}

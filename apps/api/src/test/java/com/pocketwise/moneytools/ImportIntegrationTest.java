@@ -113,6 +113,28 @@ class ImportIntegrationTest extends MoneyToolsTestBase {
     }
 
     @Test
+    void handEnteredTransactionsWithoutAnAccountCountAsPossibleDuplicates() throws Exception {
+        Person alex = register("Alex");
+        String account = account(alex, "Everyday", "100.00");
+        LocalDate base = today().minusDays(20);
+        tx(alex, "Netflix", "16.99", "DEBIT", base.plusDays(1), null, null); // no account
+        String p = body(preview(alex, account, "s.csv", """
+                Date,Description,Amount
+                %s,NETFLIX.COM,-16.99
+                """.formatted(MDY.format(base)), null).andExpect(status().isOk()));
+        assertThat((String) JsonPath.read(p, "$.rows[0].status")).isEqualTo("POSSIBLE_DUPLICATE");
+        assertThat((String) JsonPath.read(p, "$.rows[0].message")).contains("with no account");
+        // Someone else's account-less transaction never matches.
+        Person sam = register("Sam");
+        String samAccount = account(sam, "Sam's", "0.00");
+        String q = body(preview(sam, samAccount, "s.csv", """
+                Date,Description,Amount
+                %s,NETFLIX.COM,-16.99
+                """.formatted(MDY.format(base)), null).andExpect(status().isOk()));
+        assertThat((String) JsonPath.read(q, "$.rows[0].status")).isEqualTo("NEW");
+    }
+
+    @Test
     void layoutOverridesAndOfx() throws Exception {
         Person alex = register("Alex");
         String account = account(alex, "Card", "0.00");

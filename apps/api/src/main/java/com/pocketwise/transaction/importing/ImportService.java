@@ -124,7 +124,7 @@ public class ImportService {
 
         LocalDate today = dates.today(user.getTimezone());
         List<String> fingerprints = fingerprints(parsed);
-        List<Existing> existing = existing(account.getId(), parsed.rows());
+        List<Existing> existing = existing(userId, account.getId(), parsed.rows());
         Set<String> importedBefore = new HashSet<>();
         existing.stream().filter(e -> e.fingerprint() != null).forEach(e -> importedBefore.add(e.fingerprint()));
         List<Existing> candidates = new ArrayList<>(existing.stream().filter(e -> e.fingerprint() == null).toList());
@@ -153,11 +153,13 @@ public class ImportService {
                 already++;
                 rows.add(new PreviewRow(r.line(), r.date(), r.description(), amount, r.direction(), fingerprint, suggestion,
                         RowStatus.ALREADY_IMPORTED, "Already imported"));
-            } else if (takeMatch(candidates, r) != null) {
+            } else if (takeMatch(candidates, r) instanceof Existing match) {
                 duplicates++;
                 rows.add(new PreviewRow(r.line(), r.date(), r.description(), amount, r.direction(), fingerprint, suggestion,
-                        RowStatus.POSSIBLE_DUPLICATE, "This account already has a " + amount + " transaction within "
-                        + DUPLICATE_WINDOW_DAYS + " days of this date"));
+                        RowStatus.POSSIBLE_DUPLICATE, (match.withoutAccount()
+                                ? "You already recorded a " + amount + " transaction with no account"
+                                : "This account already has a " + amount + " transaction")
+                                + " within " + DUPLICATE_WINDOW_DAYS + " days of this date"));
             } else {
                 fresh++;
                 rows.add(new PreviewRow(r.line(), r.date(), r.description(), amount, r.direction(), fingerprint, suggestion,
@@ -258,22 +260,33 @@ public class ImportService {
         return account;
     }
 
-    private record Existing(LocalDate date, BigDecimal amount, TransactionDirection direction, String fingerprint) {}
+    /** {@code withoutAccount}: a transaction the person recorded without choosing an account. */
+    private record Existing(LocalDate date, BigDecimal amount, TransactionDirection direction, String fingerprint,
+            boolean withoutAccount) {}
 
-    private List<Existing> existing(UUID accountId, List<ParsedRow> rows) {
+    /**
+     * Transactions on this account (imported lines, and anything near the file's dates), plus the person's own
+     * transactions near those dates that have no account: a hand-entered purchase may be the same one. Same-account
+     * transactions come first so they're matched before account-less ones.
+     */
+    private List<Existing> existing(UUID userId, UUID accountId, List<ParsedRow> rows) {
         LocalDate min = rows.stream().filter(ParsedRow::ok).map(ParsedRow::date).min(LocalDate::compareTo).orElse(null);
         LocalDate max = rows.stream().filter(ParsedRow::ok).map(ParsedRow::date).max(LocalDate::compareTo).orElse(null);
         if (min == null) {
             return List.of();
         }
         return jdbc.query("""
-                SELECT transaction_date, amount, direction, import_fingerprint FROM transactions
-                WHERE account_id = :accountId AND deleted_at IS NULL
-                  AND (import_fingerprint IS NOT NULL OR transaction_date BETWEEN :from AND :to)
-                """, Map.of("accountId", accountId, "from", min.minusDays(DUPLICATE_WINDOW_DAYS),
+                SELECT transaction_date, amount, direction, import_fingerprint, account_id IS NULL FROM transactions
+                WHERE deleted_at IS NULL
+                  AND ((account_id = :accountId
+                        AND (import_fingerprint IS NOT NULL OR transaction_date BETWEEN :from AND :to))
+                    OR (account_id IS NULL AND owner_user_id = :userId AND direction <> 'TRANSFER'
+                        AND transaction_date BETWEEN :from AND :to))
+                ORDER BY account_id IS NULL, transaction_date
+                """, Map.of("accountId", accountId, "userId", userId, "from", min.minusDays(DUPLICATE_WINDOW_DAYS),
                         "to", max.plusDays(DUPLICATE_WINDOW_DAYS)),
                 (rs, i) -> new Existing(rs.getObject(1, LocalDate.class), rs.getBigDecimal(2),
-                        TransactionDirection.valueOf(rs.getString(3)), rs.getString(4)));
+                        TransactionDirection.valueOf(rs.getString(3)), rs.getString(4), rs.getBoolean(5)));
     }
 
     /** Finds (and uses up) an existing transaction this row may duplicate, so two equal rows can't both match one. */
