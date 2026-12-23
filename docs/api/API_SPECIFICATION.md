@@ -238,6 +238,25 @@ hand: 422; their balance is the bank's as of `balanceStatedAt`); transactions ga
 
 `User` responses now include `hasPassword` (false for Google/Apple-only accounts).
 
+## Implemented — Phase 8 (money tools)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/category-rules` | The caller's rules, longest text first |
+| POST | `/category-rules` | `{matchText, categoryId, applyToExisting?}` → 201. Text 2–100 chars, stored lowercase; at most 200 rules; duplicate text → 409. Spending categories apply to money out, income categories to money in. `applyToExisting` fills in matching uncategorized transactions (`appliedCount`) |
+| PUT / DELETE | `/category-rules/{id}` | Update; delete → 204 (categorized transactions keep their category) |
+| POST | `/imports/preview?accountId=` | Multipart: `file` (CSV, OFX or QFX, ≤ 2 MB, ≤ 5,000 lines), optional `layout` JSON part to override the detected CSV columns. **Saves nothing.** Rows come back as NEW, ALREADY_IMPORTED (same fingerprint imported before), POSSIBLE_DUPLICATE (same amount and direction within 3 days on that account, or among the caller's transactions with no account) or ERROR, with a category suggested by the rules. Bank-connected accounts → 422; an OFX in another currency → 422 |
+| POST | `/imports` | `{accountId, fileName, format, rows[{date, description, amount, direction, categoryId?, fingerprint}]}` → 201 with imported and skipped counts. Rows whose fingerprint is already on the account are skipped (unique index), so retrying is safe |
+| GET | `/imports` | The 20 latest imports |
+| DELETE | `/imports/{id}` | Undo: soft-deletes that import's transactions; a second undo → 422 |
+| GET | `/recurring-suggestions` | Repeating charges in the last ~13 months (weekly, every 2 weeks, monthly, quarterly, yearly) that aren't bills yet: name, typical amount, whether it varies, next likely date, monthly cost |
+| POST / DELETE | `/recurring-suggestions/dismissals` | `{merchantKey}`: “Not a bill”, and undo. 204 |
+| GET | `/forecast?days=7..180&everyday=true` | Day-by-day projected balance of the accounts counted in available to spend: unpaid bills you pay (overdue ones today), expected pay, planned savings, likely bills, and optional everyday spending (90-day average, bill payments and repeating charges left out; null with < 14 days of history). Lowest point overall and before the next payday, and the first day below $0. `available:false` without such an account |
+| POST | `/forecast/afford` | `{amount, date?, description?, includeEveryday?}` → COMFORTABLE (stays above a cushion of a week of everyday spending, at least $100), TIGHT, ONLY_BY_PAUSING_SAVINGS or SHORT (with shortfall and date), the effect on available to spend when it's before payday, and a later payday that would make it comfortable |
+| GET | `/household/settle-up` | Members' paid / share / net for shared spending in the household currency, suggested payments (fewest to settle), the 20 latest recorded payments. Each shared purchase is split equally between members who were in the household on its date or when it was entered; refunds reverse the same way |
+| POST | `/household/settlements` | `{fromUserId, toUserId, amount, settledOn?, note?}` → 201. Both must be (current or former) members, one of them the caller; not in the future. Pocketwise records it; it moves no money. Audited |
+| DELETE | `/household/settlements/{id}` | By either person or whoever recorded it → 204. Audited |
+
 ## Planned endpoints
 
 | Area | Endpoints |
