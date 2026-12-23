@@ -1,0 +1,28 @@
+name: Set up Java and Maven
+description: >-
+  Installs Java 21 and fetches the Maven version pinned by apps/api/mvnw. The wrapper tries its
+  download only once, so a brief Maven Central outage would otherwise fail the build.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven # dependencies only, not Maven itself
+    - name: Cache the Maven distribution
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/wrapper/dists
+        key: maven-wrapper-${{ runner.os }}-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties') }}
+    - name: Fetch Maven, retrying if the download fails
+      shell: bash
+      working-directory: apps/api
+      run: |
+        for delay in 5 15 30 60; do
+          if ./mvnw -v; then exit 0; fi
+          echo "::warning::Maven could not be fetched; retrying in ${delay}s"
+          sleep "$delay"
+        done
+        ./mvnw -v

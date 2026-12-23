@@ -3,6 +3,7 @@ package com.pocketwise.transaction.service;
 import com.pocketwise.account.entity.FinancialAccount;
 import com.pocketwise.account.service.AccountService;
 import com.pocketwise.category.entity.Category;
+import com.pocketwise.category.rule.CategoryRuleService;
 import com.pocketwise.category.service.CategoryService;
 import com.pocketwise.common.error.ApiException;
 import com.pocketwise.common.error.ErrorCode;
@@ -62,11 +63,13 @@ public class TransactionService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final Clock clock;
+    private final CategoryRuleService rules;
 
     public TransactionService(TransactionRepository transactions, AccountService accounts, CategoryService categories,
             UserService users, UserDates dates, List<TransactionLinkLookup> linkLookups,
             ApplicationEventPublisher events, HouseholdAccess households, UserRepository userRepository,
-            CategoryRepository categoryRepository, Clock clock) {
+            CategoryRepository categoryRepository, Clock clock, CategoryRuleService rules) {
+        this.rules = rules;
         this.transactions = transactions;
         this.accounts = accounts;
         this.categories = categories;
@@ -113,6 +116,9 @@ public class TransactionService {
         User user = users.requireActive(userId);
         Transaction t = new Transaction(userId, TransactionSource.MANUAL);
         applyValidated(user, t, request, dates.today(user.getTimezone()));
+        if (t.getCategoryId() == null && t.getDirection() != TransactionDirection.TRANSFER) {
+            rules.categoryFor(userId, t.getDescription(), t.getDirection().name()).ifPresent(t::categorize);
+        }
         transactions.save(t);
         return decorate(userId, List.of(t)).getFirst();
     }

@@ -46,6 +46,9 @@ public class DataExportService {
             new Section("bills", rows("bills", "owner_user_id", "")),
             new Section("billOccurrences", rows("bill_occurrences", "owner_user_id", "")),
             new Section("billPayments", rows("bill_payments", "owner_user_id", "")),
+            new Section("categoryRules", rows("category_rules", "owner_user_id", "")),
+            new Section("statementImports", rows("transaction_imports", "owner_user_id", "")),
+            new Section("notBillsDismissals", rows("recurring_dismissals", "owner_user_id", "")),
             new Section("budgets", rows("budgets", "owner_user_id", "")),
             new Section("savingsGoals", rows("savings_goals", "owner_user_id", "")),
             new Section("savingsContributions", rows("savings_contributions", "user_id", "")),
@@ -53,6 +56,9 @@ public class DataExportService {
                     SELECT coalesce(jsonb_agg(jsonb_build_object('household', h.name, 'role', m.role, 'status', m.status,
                         'joinedAt', m.joined_at, 'endedAt', m.ended_at) ORDER BY m.created_at), '[]'::jsonb)
                     FROM household_members m JOIN households h ON h.id = m.household_id WHERE m.user_id = ?"""),
+            new Section("householdSettlements", """
+                    SELECT coalesce(jsonb_agg(to_jsonb(t) - 'deleted_at'), '[]'::jsonb) FROM household_settlements t
+                    WHERE t.deleted_at IS NULL AND ?::uuid IN (t.from_user_id, t.to_user_id)"""),
             new Section("notifications", rows("notifications", "user_id", "", "idempotency_key")),
             new Section("notificationSettings", rows("notification_settings", "user_id", "")),
             new Section("notificationPreferences", rows("notification_preferences", "user_id", "")));

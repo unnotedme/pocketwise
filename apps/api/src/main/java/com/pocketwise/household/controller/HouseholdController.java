@@ -37,7 +37,11 @@ public class HouseholdController {
     private final HouseholdService service;
     private final HouseholdSummaryService summary;
 
-    public HouseholdController(HouseholdService service, HouseholdSummaryService summary) {
+    private final com.pocketwise.household.settleup.SettleUpService settleUp;
+
+    public HouseholdController(HouseholdService service, HouseholdSummaryService summary,
+            com.pocketwise.household.settleup.SettleUpService settleUp) {
+        this.settleUp = settleUp;
         this.service = service;
         this.summary = summary;
     }
@@ -52,6 +56,28 @@ public class HouseholdController {
     @Operation(summary = "Suggest monthly contributions (equal, income-based, percentages or fixed), with the arithmetic")
     public ContributionResponse contributions(@Valid @RequestBody ContributionRequest body) {
         return summary.contributions(CurrentUser.id(), body);
+    }
+
+    @GetMapping("/household/settle-up")
+    @Operation(summary = "Who owes whom for shared spending, and suggested payments to settle up")
+    public com.pocketwise.household.settleup.SettleUpDtos.SettleUpResponse settleUp() {
+        return settleUp.settleUp(CurrentUser.id());
+    }
+
+    @PostMapping("/household/settlements")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Record a settle-up payment between two members")
+    public com.pocketwise.household.settleup.SettleUpDtos.SettlementResponse recordSettlement(
+            @Valid @RequestBody com.pocketwise.household.settleup.SettleUpDtos.SettlementRequest body,
+            HttpServletRequest request) {
+        return settleUp.record(CurrentUser.id(), body, ClientInfo.ip(request));
+    }
+
+    @DeleteMapping("/household/settlements/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a recorded settle-up payment")
+    public void deleteSettlement(@PathVariable UUID id, HttpServletRequest request) {
+        settleUp.delete(CurrentUser.id(), id, ClientInfo.ip(request));
     }
 
     @GetMapping("/household")

@@ -1,12 +1,51 @@
 # Project Status
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-23_
 
 ## Current stage
-**Phase 7: Beta readiness.** Engineering work done on `feature/phase-7-beta` (stacked on phase 6, which is stacked on
-phase 5). **None of phases 5–7 is merged into `develop` yet.** The beta itself has not started: it needs a deployed
-staging environment, a legal privacy review and the other gates in
+**Phase 8: Money tools**, on branch `feature/phase-8-money-tools` (not merged yet). Phases 1–7 are merged into
+`develop` and `main` on GitHub at https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not
+started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+## Phase 8: Money tools (completed features)
+- **Category rules**: “when the description contains *sobeys*, use Groceries”. Applied to transactions you add,
+  import or sync (the rule beats the bank's category); optionally to existing uncategorized ones. Web: Transactions →
+  Category rules.
+- **Import a bank statement** (CSV, OFX, QFX): detects the layouts Canadian banks export (with or without a header,
+  one signed amount or separate money out / money in columns, month-first or day-first dates, decimal commas, French
+  month names). A preview saves nothing, lets you fix the columns, flags lines imported before and likely duplicates,
+  and suggests categories; then import and undo. Bank-connected accounts are refused. Web: Transactions → Import.
+- **Bill suggestions**: repeating charges (weekly to yearly, utility amounts may vary, shopping trips don't count)
+  shown on Bills as “Looks like a regular bill”, with a pre-filled Add as bill and “Not a bill”.
+- **Plan ahead** (forecast): your balance day by day for 30–90 days from bills, pay, planned savings, likely bills and
+  optionally your usual everyday spending; lowest point before payday; a calm heads-up if it could go below $0.
+  Keyboard-navigable chart with a table view. Dashboard card.
+- **Can I afford this?**: the forecast with and without a purchase: comfortable, tight, possible if savings wait,
+  or not quite yet, with the payday that would make it fit and the effect on available to spend.
+- **Household settle-up**: who owes whom for shared spending, split equally between the people in the household at
+  the time; suggested payments; record and remove payments (Pocketwise records them, it moves no money).
+
+### Verification (Phase 8, run 2026-12-23)
+- API: **249 tests passed**, 0 failures (new: statement parser 10, import 4, category rules 4, bill detection 5 + 1,
+  forecast and afford 4, settle-up 2).
+- Packages: types 14, validation 29, api-client 12 passed; tsc and lint clean across the workspace.
+- Web: 50 unit tests passed; production build succeeded. Playwright against the live stack: **11 passed, 5 skipped**
+  (desktop-only flows on the mobile project), including a new import/rules/undo/afford test, and the axe WCAG 2.2 AA
+  scan now covers Import, Category rules and Plan ahead.
+- Mobile: 25 tests passed; tsc clean (no mobile changes).
+- Checked by hand in the browser against the running API with seeded data: forecast numbers, afford check, bill
+  suggestions → Add as bill, CSV import with rule suggestions, duplicate flag and undo, settle-up and recording a
+  payment. Two bugs found this way were fixed (duplicates against transactions with no account; the page scrolling
+  sideways on wide tables).
+
+### Phase 8 known gaps
+- **Not in the mobile app yet**: all six tools are API + web only.
+- Bill detection and the everyday-spending estimate are heuristics; they're labelled as estimates.
+- The forecast uses one currency (your default) and only accounts counted in available to spend.
+- Settle-up splits shared spending equally; it doesn't use the contribution calculator's income or custom splits.
+- Statement import has been tested with sample files shaped like RBC, TD, Scotiabank, Tangerine and BMO exports,
+  not with real downloads from every bank.
 
 ## Phase 7: Beta readiness (completed features)
 - **Sign in with Google or Apple** (API + web). ID tokens verified against the providers' keys (signature, issuer,
