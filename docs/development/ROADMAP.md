@@ -12,6 +12,7 @@ A feature is not "done" while any part of it is a placeholder.
 | 5 | Automation | Notifications model, preferences, scheduler (timezone-aware, idempotent), email (Resend), FCM, Web Push, retries | **Complete** (FCM, Resend and real browser push not verified against the live services; iPhone push not built) |
 | 6 | Mobile & reporting | Mobile feature parity, reports with accessible charts, a11y audit, performance, Playwright + Maestro E2E | **Complete with gaps** (mobile parity covers daily use, not setup; Maestro flows written but not run; manual a11y pass not done) |
 | 7 | Beta | Production infra (IaC), security review, privacy review (PIPEDA), Google/Apple sign-in, docs, beta program | **Engineering complete with gaps**: Google/Apple sign-in on web only; Terraform not validated or applied; reviews are self-assessments (legal review and pen test still needed); beta not started |
+| 8 | Money tools | Category rules, CSV/OFX/QFX statement import, repeating-charge (bill) suggestions, balance forecast and “Can I afford this?”, household settle-up | **Complete on API and web** (not in the mobile app yet) |
 
 ## Scope notes
 

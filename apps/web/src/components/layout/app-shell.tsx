@@ -68,7 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="hidden border-r border-border bg-surface/70 px-4 py-6 lg:flex lg:flex-col lg:gap-6" aria-label="Main">
         <div className="flex items-center justify-between px-2">
           <Link href="/dashboard"><Logo /></Link>

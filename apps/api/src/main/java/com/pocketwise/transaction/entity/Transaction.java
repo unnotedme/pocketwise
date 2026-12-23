@@ -159,6 +159,27 @@ public class Transaction extends BaseEntity {
         return t.length() <= 200 ? t : t.substring(0, 200);
     }
 
+    /** The statement import this came from, and its fingerprint (which stops the same line being imported twice). */
+    @Column(name = "import_id")
+    private UUID importId;
+
+    @Column(name = "import_fingerprint", length = 80)
+    private String importFingerprint;
+
+    public void importFromFile(UUID importId, String fingerprint) {
+        this.importId = importId;
+        this.importFingerprint = fingerprint;
+    }
+
+    public UUID getImportId() {
+        return importId;
+    }
+
+    /** Sets the category chosen by a category rule (no other field changes). */
+    public void categorize(UUID categoryId) {
+        this.categoryId = categoryId;
+    }
+
     public void softDelete(Instant at) {
         this.deletedAt = at;
     }

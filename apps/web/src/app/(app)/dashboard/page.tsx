@@ -9,6 +9,7 @@ import { AvailableToSpendCard } from '@/components/finance/available-to-spend';
 import { CategoryLabel, useCategoryMap } from '@/components/finance/category-label';
 import { PaymentDialog, type PaymentTarget } from '@/components/finance/payment-dialog';
 import { BillStatusBadge, IncomeStatusBadge } from '@/components/finance/status-badge';
+import { ForecastCard } from '@/components/plan/forecast-card';
 import { VerifyEmailBanner } from '@/components/layout/verify-email-banner';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,8 @@ export default function DashboardPage() {
               />
             )}
           </Card>
+
+          <ForecastCard />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
