@@ -12,7 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /** Shared helpers for the phase 8 integration tests. */
 abstract class MoneyToolsTestBase {
@@ -47,7 +47,7 @@ abstract class MoneyToolsTestBase {
         return new Person(JsonPath.read(body, "$.accessToken"), id, email);
     }
 
-    ResultActions call(MockHttpServletRequestBuilder req, Person who, String json) throws Exception {
+    ResultActions call(AbstractMockHttpServletRequestBuilder<?> req, Person who, String json) throws Exception {
         if (who != null) req.header("Authorization", "Bearer " + who.token());
         if (json != null) req.contentType(MediaType.APPLICATION_JSON).content(json);
         return mvc.perform(req);

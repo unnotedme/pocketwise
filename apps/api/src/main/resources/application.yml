@@ -15,6 +15,10 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 2MB      # statement imports (ImportService.MAX_BYTES)
+      max-request-size: 3MB
   flyway:
     enabled: true
     locations: classpath:db/migration

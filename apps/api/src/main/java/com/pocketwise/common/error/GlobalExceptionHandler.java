@@ -51,10 +51,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-            MissingRequestHeaderException.class})
+            MissingRequestHeaderException.class, org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.multipart.MultipartException.class})
     ResponseEntity<ProblemDetail> handleMalformed(Exception ex, HttpServletRequest request) {
         return respond(ProblemDetails.of(ErrorCode.MALFORMED_REQUEST, "The request body or parameters are malformed.",
                 request.getRequestURI()));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<ProblemDetail> handleTooLarge(Exception ex, HttpServletRequest request) {
+        return respond(ProblemDetails.of(ErrorCode.VALIDATION_ERROR,
+                "This file is larger than 2 MB. Download a shorter date range from your bank.", request.getRequestURI()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
