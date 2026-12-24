@@ -3,9 +3,8 @@
 _Last updated: 2026-12-23_
 
 ## Current stage
-**Phase 8: Money tools**, on branch `feature/phase-8-money-tools` (not merged yet). Phases 1–7 are merged into
-`develop` and `main` on GitHub at https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not
-started: it needs a deployed staging environment, a legal privacy review and the other gates in
+**Phase 8: Money tools** is complete. Phases 1–8 are merged into `develop` and `main` on GitHub at
+https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
 ## Phase 8: Money tools (completed features)
