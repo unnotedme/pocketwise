@@ -13,7 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.29",
     "@pocketwise/api-client": "workspace:*",
     "@pocketwise/design-tokens": "workspace:*",
     "@pocketwise/types": "workspace:*",
