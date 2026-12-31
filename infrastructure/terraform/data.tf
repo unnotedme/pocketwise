@@ -1,4 +1,4 @@
-# Customer-managed key for the database, secrets, logs and (once the API's KMS cipher exists) bank tokens.
+# Customer-managed key for the database, secrets, logs and bank access tokens.
 resource "aws_kms_key" "data" {
   description         = "${local.name} data encryption"
   enable_key_rotation = true
@@ -60,7 +60,6 @@ locals {
   api_secret_names = [
     "POCKETWISE_JWT_SECRET",
     "POCKETWISE_AUDIT_IP_SALT",
-    "POCKETWISE_BANK_TOKEN_KEY",
     "RESEND_API_KEY",
     "FCM_SERVICE_ACCOUNT_JSON",
     "WEB_PUSH_VAPID_PRIVATE_KEY",

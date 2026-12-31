@@ -15,7 +15,7 @@ API (Spring Boot), web (Next.js), mobile (Expo), shared packages, infrastructure
 | Brute force | Per-IP and per-email limits on `/api/v1/auth/*`; failed logins audited | `AuthRateLimitFilter`, `RateLimiter` |
 | Google / Apple sign-in | RS256 signature against the provider's keys, issuer, audience, expiry, nonce; link by provider subject; a never-confirmed account loses its password and sessions when an identity is linked (pre-hijacking) | `IdTokenVerifier`, `SocialSignInIntegrationTest` (7 tests) |
 | Authorization | Every query is scoped to the caller or their household server-side; other members' private records are never returned | household and budgeting integration tests |
-| Bank tokens | AES-256-GCM with key ids, never returned to clients or logged; provider calls server-side only | `BANK_CONNECTIVITY.md`, bank tests |
+| Bank tokens | AWS KMS (required for real banks) or AES-256-GCM with key ids, never returned to clients or logged; provider calls server-side only | `BANK_CONNECTIVITY.md`, bank tests |
 | Logging | No passwords, tokens, account numbers or statement text; IPs stored only as salted hashes; RDS `log_statement=none` | `AuditService`, Terraform |
 | Browser | CSP (third parties limited to Google, Apple, Plaid), HSTS in production, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` that sends other sites only our origin (`no-referrer` on pages whose links carry a token), restrictive Permissions-Policy | `apps/web/next.config.ts`; Playwright suite passes with CSP on |
 | Push | Web Push only to allow-listed push services (no SSRF via endpoint URLs) | `PushEndpoints`, tests |
@@ -25,7 +25,7 @@ API (Spring Boot), web (Next.js), mobile (Expo), shared packages, infrastructure
 ## Findings and follow-ups
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
-| 1 | High (prod) | Bank token encryption keys come from environment secrets; there is no KMS-backed cipher yet. | **Open.** Production config keeps bank linking **off** (`POCKETWISE_BANK_PROVIDER=none`) until the KMS cipher ships. |
+| 1 | High (prod) | Bank token encryption keys came from environment secrets. | **Built, not yet run against real AWS.** Plaid production refuses to start without `POCKETWISE_BANK_CIPHER=kms`; bank linking stays off in Terraform until `plaid_client_id` is set. Verify encrypt and decrypt on staging before closing. |
 | 2 | Medium | Auth rate limiter is in-process: limits are per instance. | **Open.** Terraform pins the API to 1 instance; move limits to Postgres or Redis before scaling out. |
 | 3 | Medium | CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap without nonces). | **Open.** Move to per-request nonces via middleware. |
 | 4 | Medium | No multi-factor authentication. | **Open.** Recommend TOTP or passkeys before general availability. |

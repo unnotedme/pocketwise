@@ -1,6 +1,7 @@
 package com.pocketwise.bank.repository;
 
 import com.pocketwise.bank.entity.FinancialConnection;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,9 @@ public interface FinancialConnectionRepository extends JpaRepository<FinancialCo
     Optional<FinancialConnection> findByIdAndOwnerUserId(UUID id, UUID ownerUserId);
 
     Optional<FinancialConnection> findByProviderAndProviderItemId(String provider, String providerItemId);
+
+    @Query("SELECT c.id FROM FinancialConnection c WHERE c.status = com.pocketwise.bank.entity.ConnectionStatus.ACTIVE AND c.provider = :provider AND c.createdAt > :since")
+    List<UUID> findActiveIdsConnectedSince(@Param("provider") String provider, @Param("since") Instant since);
 
     @Query("SELECT c.id FROM FinancialConnection c WHERE c.status = com.pocketwise.bank.entity.ConnectionStatus.ACTIVE AND c.provider = :provider")
     List<UUID> findActiveIds(@Param("provider") String provider);

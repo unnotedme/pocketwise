@@ -1,6 +1,6 @@
 'use client';
 
-import type { LocalDate, RecordScope, TransactionFilter } from '@pocketwise/types';
+import type { BankConnection, LocalDate, RecordScope, TransactionFilter } from '@pocketwise/types';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { api } from './api';
@@ -48,7 +48,15 @@ export const useBankStatus = () =>
   useQuery({ queryKey: financeKeys.bankStatus, queryFn: api.bank.status, staleTime: 60_000 });
 
 export const useBankConnections = (enabled = true) =>
-  useQuery({ queryKey: financeKeys.bankConnections, queryFn: api.bank.connections, enabled });
+  useQuery({
+    queryKey: financeKeys.bankConnections,
+    queryFn: api.bank.connections,
+    enabled,
+    // A bank connected moments ago is still sending its history: keep the list current without a manual refresh.
+    refetchInterval: (q) => (q.state.data?.some(isNewBankConnection) ? 15_000 : false),
+  });
+
+const isNewBankConnection = (c: BankConnection) => !c.mock && Date.now() - Date.parse(c.connectedAt) < 15 * 60_000;
 
 export const useDashboard = () => useQuery({ queryKey: financeKeys.dashboard, queryFn: api.dashboard });
 

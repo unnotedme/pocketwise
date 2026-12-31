@@ -108,8 +108,8 @@ The contribution calculator stores nothing: it shows the split with its arithmet
 production refuses to start without managed keys. Bank connectivity is never required for any feature.
 
 **D20 — Provider tokens are sealed per connection with a rotating local key until KMS exists.** AES-256-GCM with the
-connection id as associated data (a token copied to another row won't decrypt), key id stored per row. A `kms`
-envelope cipher replaces the local key in production.
+connection id as associated data (a token copied to another row won't decrypt), key id stored per row. The `kms`
+cipher (direct AWS KMS encryption, connection id as encryption context) replaces the local key for real banks.
 
 **D21 — The bank's balance is the truth for linked accounts.** Each sync restates the balance from the bank; imported
 transactions are excluded from the balance arithmetic so nothing is counted twice. Unconfirmed manual entries from the

@@ -104,6 +104,11 @@ public class FinancialConnection extends BaseEntity {
         this.revokedAt = at;
     }
 
+    /** The provider has not handed over any transactions yet: it needs a minute or two after a bank is connected. */
+    public boolean isAwaitingFirstTransactions() {
+        return status == ConnectionStatus.ACTIVE && (syncCursor == null || syncCursor.isBlank());
+    }
+
     public boolean isLive() {
         return status != ConnectionStatus.REVOKED;
     }

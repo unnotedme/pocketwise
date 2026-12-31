@@ -12,7 +12,7 @@ small group we can support personally, without putting anyone's money or informa
 - **Where:** the staging environment (`infrastructure/terraform`, `environment=staging`), web plus TestFlight (iOS) and
   internal testing (Android) builds.
 - **How long:** 6 weeks, with a check-in at weeks 2 and 4.
-- **Bank linking:** off for the beta (manual accounts only) until the KMS cipher and Plaid production approval exist.
+- **Bank linking:** off for the beta (manual accounts only) until the KMS cipher is verified on staging and Plaid production access is approved.
 - **Cost to testers:** free. Data can be exported or deleted at any time from Settings.
 
 ## Gates before inviting anyone

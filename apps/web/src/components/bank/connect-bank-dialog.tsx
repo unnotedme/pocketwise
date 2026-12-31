@@ -3,18 +3,19 @@
 import { isApiError } from '@pocketwise/api-client';
 import type { BankConnection, BankStatus } from '@pocketwise/types';
 import { bankConsentSchema } from '@pocketwise/validation';
-import { FlaskConical, Lock, ShieldCheck } from 'lucide-react';
+import { FlaskConical, Info, Lock, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
 import { applyApiError } from '@/lib/form-errors';
 import { useInvalidateFinance } from '@/lib/queries';
 import { openPlaidLink } from './plaid-link';
 
-type Step = 'consent' | 'working' | 'mock';
+type Step = 'consent' | 'working' | 'bank' | 'saving' | 'mock';
 
 /**
  * Connecting (or, with {@code reconnect}, repairing) a bank. A new connection always starts with explicit
@@ -34,35 +35,29 @@ export function ConnectBankDialog({
   reconnect?: BankConnection;
   onConnected?: (connection: BankConnection) => void;
 }) {
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && (
-        <DialogContent
-          title={reconnect ? `Reconnect ${reconnect.institutionName}` : 'Connect a bank'}
-          description={reconnect ? 'Sign in to your bank again to resume syncing.' : 'Optional. Manual tracking keeps working either way.'}
-          className="max-w-lg"
-        >
-          <ConnectFlow
-            status={status}
-            reconnect={reconnect}
-            onDone={(c) => {
-              onConnected?.(c);
-              onOpenChange(false);
-            }}
-          />
-        </DialogContent>
-      )}
-    </Dialog>
+    <ConnectFlow
+      status={status}
+      reconnect={reconnect}
+      onOpenChange={onOpenChange}
+      onDone={(c) => {
+        onConnected?.(c);
+        onOpenChange(false);
+      }}
+    />
   );
 }
 
 function ConnectFlow({
   status,
   reconnect,
+  onOpenChange,
   onDone,
 }: {
   status: BankStatus;
   reconnect?: BankConnection;
+  onOpenChange: (open: boolean) => void;
   onDone: (connection: BankConnection) => void;
 }) {
   const invalidate = useInvalidateFinance();
@@ -94,11 +89,13 @@ function ConnectFlow({
         setStep('mock');
         return;
       }
+      setStep('bank');
       const publicToken = await openPlaidLink(link.linkToken);
       if (!publicToken) {
         setStep('consent');
         return;
       }
+      setStep('saving');
       await finish(
         reconnect
           ? await api.bank.reconnected(reconnect.id)
@@ -126,7 +123,21 @@ function ConnectFlow({
     }
   }
 
-  if (step === 'mock') {
+  // Our dialog blocks clicks and keeps focus everywhere else on the page, so it steps aside while the provider's own
+  // window is open. This component stays mounted and brings it back afterwards.
+  return (
+    <Dialog open={step !== 'bank'} onOpenChange={onOpenChange}>
+      <DialogContent
+        title={reconnect ? `Reconnect ${reconnect.institutionName}` : 'Connect a bank'}
+        description={reconnect ? 'Sign in to your bank again to resume syncing.' : 'Optional. Manual tracking keeps working either way.'}
+        className="max-w-lg"
+      >
+        {step === 'mock' ? mockBank() : step === 'saving' ? <Spinner label="Adding your accounts" /> : consentForm()}
+      </DialogContent>
+    </Dialog>
+  );
+
+  function mockBank() {
     return (
       <div className="flex flex-col gap-4">
         <Alert title="Development mock bank: test data only">
@@ -151,7 +162,8 @@ function ConnectFlow({
     );
   }
 
-  return (
+  function consentForm() {
+    return (
     <div className="flex flex-col gap-4">
       {error && <Alert tone="error">{error}</Alert>}
       {!reconnect && (
@@ -168,8 +180,8 @@ function ConnectFlow({
               <Lock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
               <span>
                 <strong className="font-medium">We never see your bank password.</strong> You sign in through{' '}
-                {status.mock ? 'the development mock bank' : 'our connection provider'}, and we keep only an encrypted
-                access key that you can revoke at any time.
+                {status.mock ? 'the development mock bank' : `${status.providerLabel ?? 'our connection provider'}, a separate company`}, and
+                we keep only an encrypted access key that you can revoke at any time.
               </span>
             </li>
             <li className="flex gap-3">
@@ -179,6 +191,15 @@ function ConnectFlow({
                 you unless you choose to share one with your household.
               </span>
             </li>
+            {!status.mock && (
+              <li className="flex gap-3">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <span>
+                  <strong className="font-medium">Check your bank’s rules.</strong> Some banks’ agreements limit entering
+                  your sign-in details anywhere but the bank itself, which can affect their fraud protection.
+                </span>
+              </li>
+            )}
           </ul>
           <Checkbox
             label="I agree to share read-only data from my bank accounts with Pocketwise"
@@ -198,5 +219,6 @@ function ConnectFlow({
         {reconnect ? 'Sign in again' : 'Continue to your bank'}
       </Button>
     </div>
-  );
+    );
+  }
 }

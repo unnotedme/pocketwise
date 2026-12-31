@@ -53,3 +53,19 @@ variable "alarm_email" {
   description = "Where CloudWatch alarms are sent."
   type        = string
 }
+
+variable "plaid_client_id" {
+  description = "Plaid client id (not secret). Empty = bank linking off. The secret goes in Secrets Manager as PLAID_SECRET."
+  type        = string
+  default     = ""
+}
+
+variable "plaid_env" {
+  description = "sandbox or production."
+  type        = string
+  default     = "sandbox"
+  validation {
+    condition     = contains(["sandbox", "production"], var.plaid_env)
+    error_message = "plaid_env must be sandbox or production."
+  }
+}
