@@ -3,7 +3,6 @@
 import { formatDate, type Dashboard } from '@pocketwise/types';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth-context';
 import { money, useLocale } from '@/lib/format';
 import { useAccounts } from '@/lib/queries';
@@ -28,7 +27,7 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
     : 'until the end of the month';
 
   return (
-    <Card className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3">
       <div>
         <h2 className="text-sm font-medium text-text-secondary">Available to spend</h2>
         {a.amount === null ? (
@@ -41,14 +40,14 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
           </>
         ) : (
           <>
-            <p className="mt-1 text-3xl font-semibold tabular-nums sm:text-4xl">{money(a.amount, c)}</p>
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{money(a.amount, c)}</p>
             <p className="mt-1 text-sm text-text-secondary">Estimate {until}</p>
           </>
         )}
       </div>
       {a.amount !== null && (
-        <details className="group rounded-md border border-border bg-background px-4 py-2 text-sm">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
+        <details className="group text-sm open:rounded-md open:bg-background open:px-4 open:py-2">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-text-secondary hover:text-text-primary pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
             How is this calculated?
             <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
           </summary>
@@ -72,6 +71,6 @@ export function AvailableToSpendCard({ data }: { data: Dashboard }) {
           </p>
         </details>
       )}
-    </Card>
+    </section>
   );
 }

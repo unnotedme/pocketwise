@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
@@ -16,13 +15,13 @@ import { cn } from '@/lib/utils';
 
 function NotificationItem({ n, onOpen }: { n: AppNotification; onOpen: (n: AppNotification) => void }) {
   return (
-    <li className={cn('flex gap-3 px-4 py-4 sm:px-6', !n.read && 'bg-primary-light/30')}>
+    <li className="flex gap-3 py-3">
       <span
         aria-hidden
-        className={cn('mt-2 h-2.5 w-2.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')}
+        className={cn('mt-2 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-medium">
+        <p className={n.read ? undefined : 'font-medium'}>
           {!n.read && <span className="sr-only">Unread: </span>}
           {n.title}
         </p>
@@ -72,6 +71,7 @@ export default function NotificationsPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented
           legend="Show"
+          hideLegend
           value={filter}
           onChange={(v) => {
             setFilter(v);
@@ -82,7 +82,7 @@ export default function NotificationsPage() {
             { value: 'unread' as const, label: data ? `Unread (${data.unreadCount})` : 'Unread' },
           ]}
         />
-        <Link href="/settings#notifications" className="text-sm font-medium text-primary underline underline-offset-4 hover:decoration-2">
+        <Link href="/settings#notifications" className="text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary">
           Choose which reminders you get
         </Link>
       </div>
@@ -96,13 +96,11 @@ export default function NotificationsPage() {
         />
       )}
       {data && data.items.length > 0 && (
-        <Card className="overflow-hidden p-0">
-          <ul className="divide-y divide-border" aria-label="Notifications">
-            {data.items.map((n) => (
-              <NotificationItem key={n.id} n={n} onOpen={open} />
-            ))}
-          </ul>
-        </Card>
+        <ul className="divide-y divide-border border-t border-border" aria-label="Notifications">
+          {data.items.map((n) => (
+            <NotificationItem key={n.id} n={n} onOpen={open} />
+          ))}
+        </ul>
       )}
       {data && data.totalPages > 1 && (
         <nav aria-label="Pages" className="mt-4 flex items-center justify-between">

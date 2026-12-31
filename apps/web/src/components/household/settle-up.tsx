@@ -43,7 +43,7 @@ export function SettleUpCard({ me }: { me: string }) {
   };
 
   return (
-    <Card>
+    <Card flat>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><HandCoins className="h-5 w-5 text-primary" aria-hidden /> Who owes whom</CardTitle>
         <CardDescription>

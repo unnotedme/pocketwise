@@ -77,14 +77,14 @@ export default function IncomePage() {
       )}
 
       {visible.length > 0 && (
-        <Card className="mb-6">
+        <Card flat className="mb-8">
           <CardHeader>
             <CardTitle>Paydays</CardTitle>
             <CardDescription>Confirm each payday when the money arrives.</CardDescription>
           </CardHeader>
-          <ul className="-mx-6 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {visible.map((o) => (
-              <li key={o.id} className="flex flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <li key={o.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{o.sourceName}</span>
@@ -100,11 +100,11 @@ export default function IncomePage() {
                     value={o.status === 'RECEIVED' && o.receivedAmount ? o.receivedAmount : o.expectedAmount}
                     currency={o.currency}
                     direction={o.status === 'RECEIVED' ? 'CREDIT' : undefined}
-                    className="mr-2 font-semibold"
+                    className="mr-2 font-medium"
                   />
                   {o.status === 'EXPECTED' && o.expectedDate <= addDays(today, 3) && (
                     <>
-                      <Button size="sm" onClick={() => receive(o)}>Mark received</Button>
+                      <Button size="sm" variant="outline" onClick={() => receive(o)}>Mark received</Button>
                       {o.expectedDate <= today && (
                         <Button size="sm" variant="ghost" onClick={() => act(() => api.income.miss(o.id))}>Didn’t arrive</Button>
                       )}
@@ -121,40 +121,45 @@ export default function IncomePage() {
       )}
 
       {sources.data && sources.data.length > 0 && (
-        <section aria-labelledby="income-sources">
-          <h2 id="income-sources" className="mb-3 text-lg">Income sources</h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+        <section aria-labelledby="income-sources" className="border-t border-border pt-6">
+          <h2 id="income-sources" className="mb-2 text-base">Income sources</h2>
+          <ul className="divide-y divide-border">
             {sources.data.map((s) => (
               <li key={s.id}>
-                <Card className="flex h-full flex-col gap-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold">{s.name}</h3>
-                      <p className="text-sm text-text-secondary">{INCOME_TYPE_LABELS[s.type]}</p>
+                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-medium">{s.name}</h3>
+                      <span className="text-sm text-text-secondary">{INCOME_TYPE_LABELS[s.type]}</span>
+                      {!s.active && <Badge tone="neutral">Paused</Badge>}
                     </div>
-                    <div className="text-right">
-                      <Amount value={s.amount} currency={s.currency} className="font-semibold" />
-                      <p className="text-xs text-text-secondary">{s.amountBasis === 'NET' ? 'take-home' : 'before deductions'}</p>
+                    <p className="text-sm text-text-secondary">
+                      {describeSchedule(s.schedule, locale)}
+                      {' · '}
+                      {s.nextExpectedDate ? `next ${relativeDayInSentence(s.nextExpectedDate, today, locale)}` : 'no upcoming paydays'}
+                    </p>
+                    {confirmDelete === s.id && <p className="text-sm">Delete this income? Received paydays stay in your history.</p>}
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="sm:text-right">
+                      <Amount value={s.amount} currency={s.currency} className="font-medium" />
+                      <span className="block text-xs text-text-secondary">{s.amountBasis === 'NET' ? 'take-home' : 'before deductions'}</span>
+                    </p>
+                    <div className="flex gap-1">
+                      {confirmDelete === s.id ? (
+                        <>
+                          <Button size="sm" variant="danger" onClick={() => act(async () => { await api.income.remove(s.id); setConfirmDelete(null); })}>Delete {s.name}</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Keep</Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button size="icon" variant="ghost" title="Edit" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}><Pencil className="h-4 w-4" aria-hidden /></Button>
+                          <Button size="icon" variant="ghost" title="Delete" aria-label={`Delete ${s.name}`} onClick={() => setConfirmDelete(s.id)}><Trash2 className="h-4 w-4" aria-hidden /></Button>
+                        </>
+                      )}
                     </div>
                   </div>
-                  <p className="text-sm">{describeSchedule(s.schedule, locale)}</p>
-                  <p className="text-sm text-text-secondary">
-                    {s.nextExpectedDate ? `Next: ${relativeDay(s.nextExpectedDate, today, locale)}` : 'No upcoming paydays'}
-                  </p>
-                  {!s.active && <Badge className="self-start">Paused</Badge>}
-                  <div className="mt-auto flex gap-1 pt-2">
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(s)}><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
-                    {confirmDelete === s.id ? (
-                      <>
-                        <Button size="sm" variant="danger" onClick={() => act(async () => { await api.income.remove(s.id); setConfirmDelete(null); })}>Delete {s.name}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Keep</Button>
-                      </>
-                    ) : (
-                      <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(s.id)} aria-label={`Delete ${s.name}`}><Trash2 className="h-4 w-4" aria-hidden /> Delete</Button>
-                    )}
-                  </div>
-                  {confirmDelete === s.id && <p className="text-sm text-text-secondary">Received paydays stay in your history.</p>}
-                </Card>
+                </div>
               </li>
             ))}
           </ul>

@@ -5,28 +5,28 @@
  */
 @theme {
   --color-primary: #315641;
-  --color-primary-light: #DCE9DF;
+  --color-primary-light: #E7F0E9;
   --color-primary-foreground: #FFFFFF;
-  --color-background: #F7F6F0;
+  --color-background: #F9F8F6;
   --color-surface: #FFFFFF;
   --color-secondary: #B9C7B2;
   --color-accent: #C98267;
-  --color-text-primary: #26352D;
-  --color-text-secondary: #5F6B63;
-  --color-border: #E6E8E1;
-  --color-success: #48856A;
+  --color-text-primary: #2C2B28;
+  --color-text-secondary: #67655F;
+  --color-border: #E9E7E3;
+  --color-success: #2F7256;
   --color-warning: #D39B50;
   --color-danger: #C66D68;
   --color-danger-strong: #A4504B;
   --color-focus-ring: #315641;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 
-  --shadow-soft: 0 1px 2px rgba(38, 53, 45, 0.04), 0 4px 16px rgba(38, 53, 45, 0.06);
-  --shadow-raised: 0 2px 4px rgba(38, 53, 45, 0.06), 0 12px 32px rgba(38, 53, 45, 0.08);
+  --shadow-soft: 0 1px 2px rgba(44, 43, 40, 0.08);
+  --shadow-raised: 0 1px 2px rgba(44, 43, 40, 0.06), 0 12px 32px rgba(44, 43, 40, 0.12);
 
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 

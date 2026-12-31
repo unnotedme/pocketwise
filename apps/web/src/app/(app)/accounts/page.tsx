@@ -8,7 +8,6 @@ import { AccountForm } from '@/components/finance/account-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -50,7 +49,7 @@ export default function AccountsPage() {
         />
       )}
       {active.length > 0 && (
-        <ul className="grid gap-3">
+        <ul className="divide-y divide-border border-t border-border">
           {active.map((a) => (
             <AccountRow key={a.id} account={a} onEdit={() => setEditing(a)} onToggleArchive={async () => {
               await api.accounts.update(a.id, { archived: true });
@@ -61,8 +60,8 @@ export default function AccountsPage() {
       )}
       {archived.length > 0 && (
         <section className="mt-8" aria-labelledby="archived-accounts">
-          <h2 id="archived-accounts" className="mb-3 text-lg">Archived</h2>
-          <ul className="grid gap-3">
+          <h2 id="archived-accounts" className="mb-2 text-base">Archived</h2>
+          <ul className="divide-y divide-border border-t border-border">
             {archived.map((a) => (
               <AccountRow key={a.id} account={a} onEdit={() => setEditing(a)} onToggleArchive={async () => {
                 await api.accounts.update(a.id, { archived: false });
@@ -89,14 +88,14 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
   const locale = useLocale();
   return (
     <li>
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold">{a.name}</h3>
-            <Badge className="border border-border bg-background text-text-secondary">{ACCOUNT_TYPE_LABELS[a.type]}</Badge>
+            <h3 className="font-medium">{a.name}</h3>
+            <Badge tone="neutral">{ACCOUNT_TYPE_LABELS[a.type]}</Badge>
             {a.includeInAvailable && !a.archived && <Badge>In available to spend</Badge>}
             {a.connectionId && (
-              <Badge className="border border-border bg-background text-text-secondary">
+              <Badge tone="neutral">
                 <Link2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />
                 Linked to bank
               </Badge>
@@ -109,7 +108,7 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
           </p>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <p className="text-lg font-semibold tabular-nums">{balanceLabel(a.currentBalance, a.currency, a.liability)}</p>
+          <p className="font-medium tabular-nums">{balanceLabel(a.currentBalance, a.currency, a.liability)}</p>
           <Button variant="ghost" size="icon" onClick={onEdit} aria-label={`Edit ${a.name}`}>
             <Pencil className="h-4 w-4" aria-hidden />
           </Button>
@@ -117,7 +116,7 @@ function AccountRow({ account: a, onEdit, onToggleArchive }: { account: Account;
             {a.archived ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
           </Button>
         </div>
-      </Card>
+      </div>
     </li>
   );
 }

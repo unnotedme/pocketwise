@@ -23,7 +23,7 @@ export default function HomePage() {
   }, [status, user, router]);
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh bg-surface">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-6">
         <Logo />
         <nav className="flex gap-2" aria-label="Account">
@@ -33,7 +33,7 @@ export default function HomePage() {
       </header>
       <main id="main" className="mx-auto max-w-5xl px-4 pb-20 pt-10">
         <section className="max-w-2xl">
-          <p className="mb-3 inline-block rounded-full bg-primary-light px-3 py-1 text-sm font-medium text-primary">Made for Canadian households</p>
+          <p className="mb-3 inline-block rounded bg-primary-light px-2 py-0.5 text-sm font-medium text-primary">Made for Canadian households</p>
           <h1 className="text-4xl sm:text-5xl">Your money. Your household. Your plans.</h1>
           <p className="mt-4 text-lg text-text-secondary">
             Pocketwise helps you and the people you live with keep track of income, bills and spending — without
@@ -46,10 +46,10 @@ export default function HomePage() {
         </section>
         <section aria-labelledby="questions" className="mt-16">
           <h2 id="questions" className="sr-only">What Pocketwise answers</h2>
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid gap-8 sm:grid-cols-3">
             {questions.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="rounded-lg border border-border bg-surface p-6 shadow-soft">
-                <Icon className="mb-3 h-6 w-6 text-primary" aria-hidden />
+              <li key={title} className="border-t border-border pt-5">
+                <Icon className="mb-3 h-5 w-5 text-primary" strokeWidth={1.75} aria-hidden />
                 <h3 className="text-base font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-text-secondary">{body}</p>
               </li>

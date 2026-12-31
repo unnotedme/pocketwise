@@ -33,7 +33,7 @@ export default function HouseholdPage() {
       {mine.isLoading && <Spinner label="Loading household" />}
 
       {mine.data && !household && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
           {!mine.data.emailVerified && user && (
             <>
               <VerifyEmailBanner email={user.email} />
@@ -46,7 +46,7 @@ export default function HouseholdPage() {
       )}
 
       {household && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
           {summary.error && <Alert tone="error">We couldn’t load the household summary. Please try again.</Alert>}
           {summary.isLoading && <Spinner label="Loading household summary" />}
           {summary.data && <Overview s={summary.data} />}
@@ -72,34 +72,34 @@ function Overview({ s }: { s: HouseholdSummary }) {
   return (
     <>
       {s.otherCurrenciesExcluded && <Alert>Shared amounts in other currencies aren’t included in these totals.</Alert>}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-3">
         <Stat label="Shared spending this month" value={money(s.sharedSpent, c)} />
         <Stat label="Shared bills, monthly average" value={money(s.sharedBillsMonthly, c)} />
         <Stat label="Shared bills paid this month" value={`${money(s.billsPaidThisMonth, c)} of ${money(s.billsThisMonth, c)}`} />
       </div>
 
-      <Card>
+      <Card flat>
         <CardHeader>
           <CardTitle>Members this month</CardTitle>
           <CardDescription>Only what each person chose to share is counted.</CardDescription>
         </CardHeader>
-        <div className="-mx-6 overflow-x-auto">
+        <div className="-mx-2 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-text-secondary">
-                <th scope="col" className="px-6 py-2 font-medium">Member</th>
-                <th scope="col" className="px-6 py-2 text-right font-medium">Shared spending</th>
-                <th scope="col" className="px-6 py-2 text-right font-medium">Bills they pay (monthly)</th>
-                <th scope="col" className="px-6 py-2 text-right font-medium">Shared income (monthly)</th>
+                <th scope="col" className="px-2 py-2 font-medium">Member</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Shared spending</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Bills they pay (monthly)</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Shared income (monthly)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {s.members.map((m) => (
                 <tr key={m.userId}>
-                  <th scope="row" className="px-6 py-2 text-left font-medium">{m.displayName}{m.me && ' (you)'}</th>
-                  <td className="px-6 py-2 text-right tabular-nums">{money(m.sharedSpent, c)}</td>
-                  <td className="px-6 py-2 text-right tabular-nums">{money(m.billsResponsibleMonthly, c)}</td>
-                  <td className="px-6 py-2 text-right tabular-nums">{m.sharedIncomeMonthly ? money(m.sharedIncomeMonthly, c) : <span className="text-text-secondary">Not shared</span>}</td>
+                  <th scope="row" className="px-2 py-2 text-left font-medium">{m.displayName}{m.me && ' (you)'}</th>
+                  <td className="px-2 py-2 text-right tabular-nums">{money(m.sharedSpent, c)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{money(m.billsResponsibleMonthly, c)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{m.sharedIncomeMonthly ? money(m.sharedIncomeMonthly, c) : <span className="text-text-secondary">Not shared</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -107,8 +107,8 @@ function Overview({ s }: { s: HouseholdSummary }) {
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      <div className="grid gap-10 lg:grid-cols-2">
+        <Card flat>
           <CardHeader>
             <CardTitle>Upcoming shared bills</CardTitle>
           </CardHeader>
@@ -117,11 +117,11 @@ function Overview({ s }: { s: HouseholdSummary }) {
               No shared bills coming up. Tick “Share this bill” on any bill to add it here. <Link href="/bills" className="text-primary underline underline-offset-4 hover:decoration-2">Go to bills</Link>
             </p>
           ) : (
-            <ul className="-mx-6 divide-y divide-border">
+            <ul className="divide-y divide-border">
               {s.upcomingBills.map((o) => {
                 const who = s.members.find((m) => m.userId === o.responsibleUserId);
                 return (
-                  <li key={o.id} className="flex items-center justify-between gap-2 px-6 py-2">
+                  <li key={o.id} className="flex items-center justify-between gap-2 py-2">
                     <div>
                       <p className="flex flex-wrap items-center gap-2 font-medium">{o.billName} <BillStatusBadge status={o.status} /></p>
                       <p className="text-sm text-text-secondary">
@@ -136,7 +136,7 @@ function Overview({ s }: { s: HouseholdSummary }) {
           )}
         </Card>
 
-        <Card>
+        <Card flat>
           <CardHeader>
             <CardTitle>Household budgets and goals</CardTitle>
           </CardHeader>
@@ -165,14 +165,14 @@ function Overview({ s }: { s: HouseholdSummary }) {
       </div>
 
       {s.recentShared.length > 0 && (
-        <Card>
+        <Card flat>
           <CardHeader>
             <CardTitle>Recent shared spending</CardTitle>
             <CardDescription><Link href="/transactions" className="text-primary underline underline-offset-4 hover:decoration-2">See all shared transactions</Link></CardDescription>
           </CardHeader>
-          <ul className="-mx-6 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {s.recentShared.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-2 px-6 py-2">
+              <li key={t.id} className="flex items-center justify-between gap-2 py-2">
                 <div>
                   <p className="font-medium">{t.description}</p>
                   <p className="text-sm text-text-secondary">{t.ownerName} · {relativeDay(t.transactionDate, s.today, locale)}{t.categoryName && ` · ${t.categoryName}`}</p>
@@ -189,9 +189,9 @@ function Overview({ s }: { s: HouseholdSummary }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="p-5">
+    <div>
       <h2 className="text-sm font-medium text-text-secondary">{label}</h2>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
-    </Card>
+    </div>
   );
 }

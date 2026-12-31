@@ -61,7 +61,7 @@ export function RecurringSuggestions() {
   if (list.length === 0 && !dismissed && !error) return null;
 
   return (
-    <Card className="mb-6">
+    <Card flat className="mb-8">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Repeat className="h-5 w-5 text-primary" aria-hidden /> Looks like a regular bill</CardTitle>
         <CardDescription>
@@ -77,9 +77,9 @@ export function RecurringSuggestions() {
           </Alert>
         )}
       </div>
-      <ul className="-mx-6 divide-y divide-border">
+      <ul className="divide-y divide-border">
         {list.map((s) => (
-          <li key={s.merchantKey} className="flex flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <li key={s.merchantKey} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="font-medium">{s.name}</p>
               <p className="text-sm text-text-secondary">

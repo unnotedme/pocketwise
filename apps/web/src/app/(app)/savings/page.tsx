@@ -89,7 +89,7 @@ function GoalList({
   const [actionError, setActionError] = useState<string | null>(null);
   return (
     <section className="mb-6" aria-label={title}>
-      <h2 className="mb-1 text-lg">{title}</h2>
+      <h2 className="mb-1 text-base">{title}</h2>
       {note && <p className="mb-3 text-sm text-text-secondary">{note}</p>}
       {actionError && <Alert tone="error" className="mb-3">{actionError}</Alert>}
       <ul className="grid gap-3 sm:grid-cols-2">

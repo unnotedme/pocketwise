@@ -15,15 +15,15 @@ export function NotificationBell({ className, onNavigate }: { className?: string
       onClick={onNavigate}
       aria-label={label}
       className={cn(
-        'relative inline-flex h-11 w-11 items-center justify-center rounded-md text-text-primary hover:bg-primary-light/60',
+        'relative inline-flex h-8 w-8 items-center justify-center rounded-sm text-text-secondary hover:bg-text-primary/5 hover:text-text-primary pointer-coarse:h-11 pointer-coarse:w-11',
         className,
       )}
     >
-      <Bell className="h-5 w-5" aria-hidden />
+      <Bell className="h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5" strokeWidth={1.75} aria-hidden />
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute right-1 top-1 min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold leading-5 text-primary-foreground"
+          className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[0.6875rem] font-semibold leading-4 pointer-coarse:right-1 pointer-coarse:top-1 text-primary-foreground"
         >
           {unread > 99 ? '99+' : unread}
         </span>

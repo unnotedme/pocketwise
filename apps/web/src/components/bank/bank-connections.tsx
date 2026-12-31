@@ -18,7 +18,7 @@ const STATUS: Record<ConnectionStatus, { label: string; className: string }> = {
   ACTIVE: { label: 'Connected', className: 'bg-success/15 text-success' },
   NEEDS_REAUTH: { label: 'Needs you to sign in', className: 'bg-warning/20 text-text-primary' },
   ERROR: { label: 'Sync paused', className: 'bg-warning/20 text-text-primary' },
-  REVOKED: { label: 'Disconnected', className: 'border border-border bg-background text-text-secondary' },
+  REVOKED: { label: 'Disconnected', className: 'bg-text-primary/5 text-text-secondary' },
 };
 
 /** The "Connect a bank" button: hidden when the server has bank linking off. */

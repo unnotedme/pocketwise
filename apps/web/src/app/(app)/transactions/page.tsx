@@ -10,7 +10,7 @@ import {
   type RecordScope,
   type TransactionFilter,
 } from '@pocketwise/types';
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus, Search, Upload, Wand2 } from 'lucide-react';
+import { ArrowLeftRight, Plus, Search, Upload, Wand2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Amount } from '@/components/finance/amount';
@@ -20,11 +20,11 @@ import { TransactionForm } from '@/components/finance/transaction-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
@@ -96,10 +96,10 @@ export default function TransactionsPage() {
         description="Everything you’ve recorded, newest first."
         actions={
           <>
-            <Button asChild variant="secondary">
+            <Button asChild variant="ghost">
               <Link href="/transactions/import"><Upload className="h-4 w-4" aria-hidden /> Import statement</Link>
             </Button>
-            <Button asChild variant="secondary">
+            <Button asChild variant="ghost">
               <Link href="/transactions/rules"><Wand2 className="h-4 w-4" aria-hidden /> Category rules</Link>
             </Button>
             <Button onClick={() => setEditing('new')}>
@@ -109,51 +109,43 @@ export default function TransactionsPage() {
         }
       />
 
-      <Card className="mb-4 flex flex-col gap-4 p-4">
-        {household && (
-          <Segmented
-            legend="Show"
-            value={viewing}
-            options={[
-              { value: 'MINE', label: 'My transactions' },
-              { value: 'HOUSEHOLD', label: `Shared in ${household.name}` },
-            ]}
-            onChange={(v) => resetPage(setScope)(v)}
+      <div className="mb-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <MonthNav
+            label={monthLabel}
+            onPrevious={() => resetPage(setMonth)(addMonths(month, -1))}
+            onNext={() => resetPage(setMonth)(addMonths(month, 1))}
+            nextDisabled={month >= startOfMonth(today)}
           />
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => resetPage(setMonth)(addMonths(month, -1))}>
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-          </Button>
-          <h2 className="text-base font-semibold" aria-live="polite">{monthLabel}</h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Next month"
-            disabled={month >= startOfMonth(today)}
-            onClick={() => resetPage(setMonth)(addMonths(month, 1))}
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden />
-          </Button>
+          {household && (
+            <Segmented
+              legend="Show"
+              hideLegend
+              value={viewing}
+              options={[
+                { value: 'MINE', label: 'My transactions' },
+                { value: 'HOUSEHOLD', label: `Shared in ${household.name}` },
+              ]}
+              onChange={(v) => resetPage(setScope)(v)}
+            />
+          )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tx-search">Search</Label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
-              <Input id="tx-search" type="search" className="pl-9" placeholder="Description" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
-            </div>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem_9rem]">
+          <div className="relative col-span-2 lg:col-span-1">
+            <Label htmlFor="tx-search" className="sr-only">Search</Label>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
+            <Input id="tx-search" type="search" className="pl-9" placeholder="Search descriptions" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tx-category">Category</Label>
+          <div>
+            <Label htmlFor="tx-category" className="sr-only">Category</Label>
             <CategorySelect id="tx-category" categories={categories} kinds={['EXPENSE', 'INCOME']} emptyLabel="All categories" value={categoryId} onChange={(e) => resetPage(setCategoryId)(e.target.value)} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tx-account">Account</Label>
+          <div>
+            <Label htmlFor="tx-account" className="sr-only">Account</Label>
             <AccountSelect id="tx-account" accounts={accounts} emptyLabel="All accounts" value={accountId} onChange={(e) => resetPage(setAccountId)(e.target.value)} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tx-direction">Type</Label>
+          <div className="col-span-2 lg:col-span-1">
+            <Label htmlFor="tx-direction" className="sr-only">Type</Label>
             <Select id="tx-direction" value={direction} onChange={(e) => resetPage(setDirection)(e.target.value as '' | TransactionDirection)}>
               <option value="">All types</option>
               <option value="DEBIT">Expenses</option>
@@ -163,11 +155,11 @@ export default function TransactionsPage() {
           </div>
         </div>
         <div>
-          <Button variant="link" size="sm" onClick={() => resetPage(setCategoryId)(categoryId === 'none' ? '' : 'none')}>
+          <Button variant="link" size="sm" className="font-normal text-text-secondary" onClick={() => resetPage(setCategoryId)(categoryId === 'none' ? '' : 'none')}>
             {categoryId === 'none' ? 'Show all categories' : 'Show uncategorized only'}
           </Button>
         </div>
-      </Card>
+      </div>
 
       {error && <Alert tone="error">We couldn’t load transactions. Please try again.</Alert>}
       {isLoading && <Spinner label="Loading transactions" />}
@@ -184,11 +176,10 @@ export default function TransactionsPage() {
       {groups.length > 0 && (
         <div className={isFetching ? 'opacity-70 transition-opacity' : undefined}>
           {groups.map((g) => (
-            <section key={g.date} aria-labelledby={`d-${g.date}`} className="mb-4">
-              <h3 id={`d-${g.date}`} className="mb-2 text-sm font-medium text-text-secondary">
+            <section key={g.date} aria-labelledby={`d-${g.date}`} className="mb-6">
+              <h3 id={`d-${g.date}`} className="border-b border-border pb-1.5 text-xs font-medium text-text-secondary">
                 {formatDate(g.date, locale, { weekday: 'long', month: 'long', day: 'numeric' })}
               </h3>
-              <Card className="p-0">
                 <ul className="divide-y divide-border">
                   {g.items.map((t) => {
                     const account = t.accountId ? accountMap.get(t.accountId) : undefined;
@@ -198,7 +189,7 @@ export default function TransactionsPage() {
                         <button
                           type="button"
                           onClick={() => setEditing(t)}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-background focus-visible:bg-background"
+                          className="-mx-2 flex w-[calc(100%+1rem)] items-center cursor-pointer gap-3 rounded-sm px-2 py-2.5 text-left hover:bg-background focus-visible:bg-background"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-medium">{t.description}</p>
@@ -218,25 +209,24 @@ export default function TransactionsPage() {
                                 <Badge className="border border-dashed border-border bg-background text-text-secondary">Pending</Badge>
                               )}
                               {t.fromBank && t.editable && (
-                                <Badge className="border border-border bg-background text-text-secondary">
+                                <Badge tone="neutral">
                                   {t.bankMatched ? 'Confirmed by bank' : 'From bank'}
                                 </Badge>
                               )}
                               {t.ownership === 'SHARED' && (
-                                <Badge className="border border-border bg-background text-text-secondary">
+                                <Badge tone="neutral">
                                   {t.editable ? 'Shared' : `Shared by ${t.ownerName ?? 'a member'}`}
                                 </Badge>
                               )}
                             </div>
                           </div>
-                          <Amount value={t.amount} currency={t.currency} direction={t.direction} className="font-semibold" />
+                          <Amount value={t.amount} currency={t.currency} direction={t.direction} className="font-medium" />
                           <span className="sr-only">{t.editable ? 'Edit' : 'View details'}</span>
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-              </Card>
             </section>
           ))}
           {data && data.totalPages > 1 && (

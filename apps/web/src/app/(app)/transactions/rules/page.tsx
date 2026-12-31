@@ -40,7 +40,7 @@ export default function CategoryRulesPage() {
 
   return (
     <>
-      <Link href="/transactions" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm text-primary">
+      <Link href="/transactions" className="mb-2 inline-flex min-h-6 items-center gap-1 text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Transactions
       </Link>
       <PageHeader
@@ -48,7 +48,7 @@ export default function CategoryRulesPage() {
         description="Teach Pocketwise once: when a description contains some text, it gets the category you choose. Rules apply to new transactions you add, import or sync."
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <Card className="self-start">
+        <Card className="self-start border-transparent bg-background">
           <CardHeader>
             <CardTitle>{editing ? `Edit “${editing.matchText}”` : 'Add a rule'}</CardTitle>
             <CardDescription>If more than one rule matches, the longest text wins — so “tim hortons” beats “tim”.</CardDescription>
@@ -65,7 +65,7 @@ export default function CategoryRulesPage() {
         </Card>
 
         <section aria-labelledby="rules-heading">
-          <h2 id="rules-heading" className="mb-3 text-lg">Your rules</h2>
+          <h2 id="rules-heading" className="mb-2 text-base">Your rules</h2>
           <div aria-live="polite">{notice && <Alert tone="success" className="mb-4">{notice}</Alert>}</div>
           {actionError && <Alert tone="error" className="mb-4">{actionError}</Alert>}
           {rules.error && <Alert tone="error">We couldn’t load your rules. Please try again.</Alert>}
@@ -74,10 +74,9 @@ export default function CategoryRulesPage() {
             <EmptyState icon={Wand2} title="No rules yet" description="Try one for a store you visit often, like “sobeys” → Groceries." />
           )}
           {rules.data && rules.data.length > 0 && (
-            <Card className="p-0">
-              <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border">
                 {rules.data.map((r) => (
-                  <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <li key={r.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="min-w-0">
                       <span className="text-text-secondary">Contains </span>
                       <span className="font-medium break-words">“{r.matchText}”</span>
@@ -102,8 +101,7 @@ export default function CategoryRulesPage() {
                   </li>
                 ))}
               </ul>
-            </Card>
-          )}
+                      )}
         </section>
       </div>
     </>

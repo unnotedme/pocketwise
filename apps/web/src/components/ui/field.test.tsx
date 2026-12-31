@@ -20,6 +20,8 @@ describe('Field', () => {
       </Field>,
     );
     expect(screen.getByLabelText('Amount')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText('Amount')).toHaveAccessibleDescription('Enter an amount like 12.34');
+    expect(screen.getByLabelText('Amount')).toHaveAccessibleDescription(
+      'Enter an amount like 12.34',
+    );
   });
 });

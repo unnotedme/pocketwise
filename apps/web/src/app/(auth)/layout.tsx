@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <Link href="/" className="mb-8 rounded-md" aria-label="Pocketwise home">
         <Logo />
       </Link>
-      <main id="main" className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-soft sm:p-8">
+      <main id="main" className="w-full max-w-md rounded-xl border border-border bg-surface p-6 sm:p-8">
         {children}
       </main>
       <p className="mt-6 max-w-sm text-center text-xs text-text-secondary">

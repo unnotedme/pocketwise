@@ -35,7 +35,7 @@ export function CreateHousehold() {
     defaultValues: { name: '' },
   });
   return (
-    <Card>
+    <Card flat>
       <CardHeader>
         <CardTitle>Start a household</CardTitle>
         <CardDescription>
@@ -82,7 +82,7 @@ export function ReceivedInvitations({ invitations, inHousehold }: { invitations:
     }
   };
   return (
-    <Card>
+    <Card flat>
       <CardHeader>
         <CardTitle>Invitations</CardTitle>
         <CardDescription>
@@ -92,9 +92,9 @@ export function ReceivedInvitations({ invitations, inHousehold }: { invitations:
         </CardDescription>
       </CardHeader>
       {error && <Alert tone="error" className="mb-3">{error}</Alert>}
-      <ul className="-mx-6 divide-y divide-border">
+      <ul className="divide-y divide-border">
         {invitations.map((i) => (
-          <li key={i.id} className="flex flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <li key={i.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium">{i.householdName}</p>
               <p className="text-sm text-text-secondary">
@@ -134,19 +134,19 @@ export function MembersCard({ household }: { household: Household }) {
   const [sent, setSent] = useState<string | null>(null);
 
   return (
-    <Card>
+    <Card flat>
       <CardHeader>
         <CardTitle>Members</CardTitle>
         <CardDescription>Owners can invite and remove people and change shared bills they created.</CardDescription>
       </CardHeader>
       {error && <Alert tone="error" className="mb-3">{error}</Alert>}
-      <ul className="-mx-6 divide-y divide-border">
+      <ul className="divide-y divide-border">
         {household.members.map((m) => (
-          <li key={m.userId} className="flex flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <li key={m.userId} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {m.displayName}{m.me && ' (you)'}
-                <Badge className={m.role === 'OWNER' ? undefined : 'border border-border bg-background text-text-secondary'}>
+                <Badge tone={m.role === 'OWNER' ? 'default' : 'neutral'}>
                   {m.role === 'OWNER' ? 'Owner' : 'Member'}
                 </Badge>
               </p>

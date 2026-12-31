@@ -7,8 +7,8 @@ export function CategoryLabel({ category, className }: { category?: Category | n
     <span className={cn('inline-flex items-center gap-2 text-sm', className)}>
       <span
         aria-hidden
-        className="h-2.5 w-2.5 shrink-0 rounded-full"
-        style={{ backgroundColor: category?.color ?? 'var(--color-border)' }}
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: category?.color ?? 'color-mix(in srgb, var(--color-text-secondary) 35%, transparent)' }}
       />
       <span className={category ? undefined : 'text-text-secondary'}>{category?.name ?? 'Uncategorized'}</span>
     </span>

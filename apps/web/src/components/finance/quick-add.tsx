@@ -75,17 +75,30 @@ export function QuickAddForm({ onDone }: { onDone: (description: string) => void
   );
 }
 
-export function QuickAddButton({ className }: { className?: string }) {
+/** Opens the quick-add dialog. `row` matches the sidebar links; `button` is the compact header button. */
+export function QuickAddButton({ className, appearance = 'button' }: { className?: string; appearance?: 'button' | 'row' }) {
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button size="sm" className={cn('whitespace-nowrap', className)}>
-            <Plus className="h-4 w-4" aria-hidden />
-            Add expense
-          </Button>
+          {appearance === 'row' ? (
+            <button
+              type="button"
+              className={cn('flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-1.5 text-sm font-medium text-primary transition-colors hover:bg-text-primary/[0.04] pointer-coarse:min-h-11', className)}
+            >
+              <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+              </span>
+              Add expense
+            </button>
+          ) : (
+            <Button size="sm" className={className}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Add expense
+            </Button>
+          )}
         </DialogTrigger>
         <DialogContent title="Add an expense" description="Dated today. Add details later if you like.">
           <QuickAddForm
