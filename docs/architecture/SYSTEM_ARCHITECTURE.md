@@ -57,6 +57,11 @@ All errors return RFC 9457 `application/problem+json` with stable extra fields:
 - **Refresh token:** 256-bit random opaque token, SHA-256 hashed in `refresh_tokens`,
   30-day lifetime, **rotated on every use**. Reuse of a revoked token revokes the whole
   token family (theft detection).
+- **Rotation grace window:** for 30 s (`POCKETWISE_REFRESH_ROTATION_GRACE`) after a token is rotated, presenting it
+  again returns the replacement that was already issued. This covers a page reloaded before the response arrived and
+  two tabs refreshing together. The replacement is an HMAC of the old token under a server key, so it can be handed
+  out again without storing it and a family never has two live tokens. Tokens revoked by logout, a password change or
+  family revocation get no grace.
 - **Web:** refresh token lives only in an `HttpOnly; Secure; SameSite=Lax` cookie scoped to
   `/api/v1/auth`. The access token is kept in memory. Because Next.js rewrites `/api/v1/*`
   to the API, the browser sees a single origin (no third-party cookies, no wide CORS).

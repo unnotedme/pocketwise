@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.util.List;
+import org.hibernate.validator.constraints.time.DurationMax;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -25,7 +27,9 @@ public record PocketwiseProperties(
             @NotBlank(message = "POCKETWISE_JWT_SECRET must be set (base64, >= 32 bytes)") String secret,
             @NotBlank String issuer,
             @NotNull Duration accessTokenTtl,
-            @NotNull Duration refreshTokenTtl) {}
+            @NotNull Duration refreshTokenTtl,
+            /** How long a just-rotated refresh token may be presented again; zero turns the tolerance off. */
+            @NotNull @DurationMin @DurationMax(minutes = 5) Duration refreshRotationGrace) {}
 
     public record Email(@NotBlank String provider, @NotBlank String from) {}
 

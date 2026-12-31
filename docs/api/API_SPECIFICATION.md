@@ -22,7 +22,7 @@ Live OpenAPI: `http://localhost:8080/swagger-ui.html` (dev profile; use the port
 | --- | --- | --- | --- |
 | POST | `/auth/register` | `{email, password, displayName, acceptTerms, timezone?, currency?}` | 201 `AuthResponse` |
 | POST | `/auth/login` | `{email, password}` | 200 `AuthResponse` · 401 `INVALID_CREDENTIALS` |
-| POST | `/auth/refresh` | `{refreshToken?}` (mobile) or cookie (web) | 200 `AuthResponse` |
+| POST | `/auth/refresh` | `{refreshToken?}` (mobile) or cookie (web) | 200 `AuthResponse` · 401 `SESSION_EXPIRED`. Safe to retry with the same token for 30 s |
 | POST | `/auth/logout` | `{refreshToken?}` or cookie | 204 |
 | POST | `/auth/verify-email` | `{token}` | 204 |
 | POST | `/auth/resend-verification` | — (authenticated) | 202 |

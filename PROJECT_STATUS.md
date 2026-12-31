@@ -7,6 +7,19 @@ _Last updated: 2026-12-31_
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
+## Staying signed in after a fast reload (on `fix/refresh-rotation-grace`, not merged yet)
+- Reloading a page before it finished loading signed you out: the browser never stored the new refresh cookie, and
+  `SessionService.rotate` treated the old one as stolen. Two tabs refreshing together could do the same.
+- A token rotated less than 30 s ago (`POCKETWISE_REFRESH_ROTATION_GRACE`, at most 5 min, `PT0S` = off) now gets the
+  replacement that was already issued, never a second live token. After the window, reuse still revokes the family
+  and writes `REFRESH_TOKEN_REUSE_DETECTED`.
+- No grace after logout, a password change or family revocation. Logout now ends the whole login, including a
+  replacement the browser never received.
+- Verified 2026-12-31: API **259 tests passed** (11 in `RefreshRotationIntegrationTest`); web 50 unit tests, lint, tsc
+  and production build clean; Playwright 15 passed, 5 skipped (desktop-only), including the new `session.spec.ts`,
+  which fails with the grace window turned off.
+- Limit: if the response is lost and the next visit is more than 30 s later, you still have to sign in again.
+
 ## Cleaner look for the web app (merged into `develop`)
 - White pages with a warm off-white sidebar, neutral greys, hairlines instead of shadowed cards; green only as an accent.
 - Sidebar grouped into Money, Planning and You; it stays in place while the page scrolls.
@@ -15,8 +28,6 @@ https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not
 - Controls are compact with a mouse and full size on touch screens.
 - The shared colour tokens changed, so the mobile app picks up the new neutrals; its layout is unchanged and it has
   not been looked at in the simulator since. README and showcase screenshots still show the old look.
-- **Known issue (older than this work):** reloading a page before it has finished loading can sign you out. The
-  interrupted refresh leaves the browser with a rotated token, which `SessionService.rotate` treats as theft.
 
 ## Phase 8: Money tools (completed features)
 - **Category rules**: “when the description contains *sobeys*, use Groceries”. Applied to transactions you add,

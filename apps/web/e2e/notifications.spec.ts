@@ -37,10 +37,7 @@ test('a bill due tomorrow becomes a reminder, and settings can be changed', asyn
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // The scheduler picks the new user up within about 30 s.
-  // Let the page finish restoring the session before reloading: interrupting that signs you out
-  // (known issue, see PROJECT_STATUS.md), which is not what this test is about.
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notifications', level: 1 })).toBeVisible();
   await expect(async () => {
     await page.reload();
     await expect(page.getByRole('listitem').filter({ hasText: 'Unread: Hydro is due tomorrow' })).toBeVisible({ timeout: 2_000 });

@@ -10,7 +10,7 @@ API (Spring Boot), web (Next.js), mobile (Expo), shared packages, infrastructure
 | Area | Control | Evidence |
 | --- | --- | --- |
 | Passwords | Delegating encoder (bcrypt), ≥10 characters, equal-time path for unknown emails | `SecurityConfig`, `AuthService.login` |
-| Sessions | 15-min access JWT (HS256); 30-day refresh tokens stored hashed, rotated with reuse detection (whole family revoked) | `SessionService`, `AuthFlowIntegrationTest` |
+| Sessions | 15-min access JWT (HS256); 30-day refresh tokens stored hashed, rotated with reuse detection (whole family revoked). A token rotated less than 30 s ago returns its existing replacement; never after logout, password change or family revocation | `SessionService`, `RefreshRotationIntegrationTest` |
 | Web tokens | Access token in memory only; refresh token in an HttpOnly, SameSite=Lax, path-scoped cookie plus a custom-header CSRF guard | `RefreshCookies`, api-client |
 | Brute force | Per-IP and per-email limits on `/api/v1/auth/*`; failed logins audited | `AuthRateLimitFilter`, `RateLimiter` |
 | Google / Apple sign-in | RS256 signature against the provider's keys, issuer, audience, expiry, nonce; link by provider subject; a never-confirmed account loses its password and sessions when an identity is linked (pre-hijacking) | `IdTokenVerifier`, `SocialSignInIntegrationTest` (7 tests) |

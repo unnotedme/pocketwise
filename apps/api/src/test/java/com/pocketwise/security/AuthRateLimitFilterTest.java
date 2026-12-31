@@ -14,7 +14,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class AuthRateLimitFilterTest {
 
     private final PocketwiseProperties properties = new PocketwiseProperties(
-            new PocketwiseProperties.Jwt("x", "iss", Duration.ofMinutes(15), Duration.ofDays(30)),
+            new PocketwiseProperties.Jwt("x", "iss", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofSeconds(30)),
             "http://localhost:3000", List.of(), false, "salt",
             new PocketwiseProperties.Email("smtp", "a@b.c"),
             new PocketwiseProperties.RateLimit(3, 5, Duration.ofMinutes(15)));

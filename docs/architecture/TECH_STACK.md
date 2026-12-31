@@ -34,7 +34,8 @@ likely candidate).
 
 **D2 — HS256 JWT access tokens + rotating opaque refresh tokens.** Simple to operate with
 one API. Move to asymmetric keys (RS256/EdDSA with JWKS) if other services need to verify
-tokens.
+tokens. A just-rotated refresh token is tolerated for 30 s and yields the same replacement (derived with a server key),
+rather than a second live token, so reuse detection keeps working after the window.
 
 **D3 — Mobile styling without NativeWind (for now).** NativeWind's stable line targets
 Tailwind v3 while the web uses Tailwind v4; mixing majors in one workspace adds fragile
