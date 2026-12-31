@@ -7,7 +7,7 @@ _Last updated: 2026-12-31_
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
-## Cleaner look for the web app (on `feature/cleaner-look`, not merged yet)
+## Cleaner look for the web app (merged into `develop`)
 - White pages with a warm off-white sidebar, neutral greys, hairlines instead of shadowed cards; green only as an accent.
 - Sidebar grouped into Money, Planning and You; it stays in place while the page scrolls.
 - Lists are plain rows. Bills, income sources and accounts moved from cards to rows with icon buttons (each has an
