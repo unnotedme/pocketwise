@@ -90,7 +90,7 @@ export function SocialSignIn({ onSuccess }: { onSuccess: (user: User) => void })
       {error && <Alert tone="error">{error}</Alert>}
       {googleClientId && <div ref={googleRef} className="min-h-11" aria-busy={busy} />}
       {appleClientId && (
-        <Button type="button" variant="secondary" onClick={() => void apple()} loading={busy}>
+        <Button type="button" variant="outline" className="h-10 w-full pointer-coarse:h-11" onClick={() => void apple()} loading={busy}>
           <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor"><path d="M11.2 8.5c0-1.6 1.3-2.4 1.4-2.4-.8-1.1-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.4 4.8 3.3 5.5 2.7 6.6 1.5 8.7 2.4 11.8 3.6 13.5c.6.8 1.2 1.7 2.1 1.7s1.2-.6 2.2-.6 1.3.6 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.8-.7-1.8-3zM9.6 3.6c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z" /></svg>
           Continue with Apple
         </Button>

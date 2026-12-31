@@ -17,7 +17,7 @@ API (Spring Boot), web (Next.js), mobile (Expo), shared packages, infrastructure
 | Authorization | Every query is scoped to the caller or their household server-side; other members' private records are never returned | household and budgeting integration tests |
 | Bank tokens | AES-256-GCM with key ids, never returned to clients or logged; provider calls server-side only | `BANK_CONNECTIVITY.md`, bank tests |
 | Logging | No passwords, tokens, account numbers or statement text; IPs stored only as salted hashes; RDS `log_statement=none` | `AuditService`, Terraform |
-| Browser | CSP (third parties limited to Google, Apple, Plaid), HSTS in production, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, restrictive Permissions-Policy | `apps/web/next.config.ts`; Playwright suite passes with CSP on |
+| Browser | CSP (third parties limited to Google, Apple, Plaid), HSTS in production, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` that sends other sites only our origin (`no-referrer` on pages whose links carry a token), restrictive Permissions-Policy | `apps/web/next.config.ts`; Playwright suite passes with CSP on |
 | Push | Web Push only to allow-listed push services (no SSRF via endpoint URLs) | `PushEndpoints`, tests |
 | Infrastructure | Only the load balancer is public; API and database in private subnets; TLS 1.2+/1.3; WAF managed rules + per-IP rate limit; KMS encryption at rest; secrets in Secrets Manager, never in code or state | `infrastructure/terraform` |
 | Data rights | Account deletion erases financial data and sign-in links; JSON export of your own data | `FinancialDataEraser`, `DataExportIntegrationTest` |

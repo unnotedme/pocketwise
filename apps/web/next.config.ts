@@ -31,10 +31,14 @@ const securityHeaders = [
   ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  // Verification/reset links carry tokens in the query string: never leak them via Referer.
-  { key: 'Referrer-Policy', value: 'no-referrer' },
+  // Other sites learn only our origin, never the path or query. Google sign-in checks that origin, so it can't be
+  // 'no-referrer'; over plain-http localhost Google needs the looser value (development only).
+  { key: 'Referrer-Policy', value: isDev ? 'no-referrer-when-downgrade' : 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
 ];
+
+/** Verification and reset links carry a token in the query string: never send it anywhere via Referer. */
+const tokenPages = ['/verify-email', '/reset-password'];
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -53,7 +57,11 @@ const nextConfig: NextConfig = {
     return [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }];
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Later entries win, so these override the default above.
+      ...tokenPages.map((source) => ({ source, headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] })),
+    ];
   },
 };
 
