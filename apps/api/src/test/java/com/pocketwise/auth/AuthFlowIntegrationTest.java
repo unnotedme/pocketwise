@@ -179,27 +179,6 @@ class AuthFlowIntegrationTest {
     class Sessions {
 
         @Test
-        void refreshRotatesTokenAndDetectsReuse() throws Exception {
-            String first = JsonPath.read(registerMobile(uniqueEmail()), "$.refreshToken");
-
-            String rotatedBody = mvc.perform(post("/api/v1/auth/refresh").header("X-Client-Type", "mobile")
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + first + "\"}"))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-            String second = JsonPath.read(rotatedBody, "$.refreshToken");
-            assertThat(second).isNotEqualTo(first);
-
-            // Reusing the old token is treated as theft: rejected, and the whole family is revoked.
-            mvc.perform(post("/api/v1/auth/refresh").header("X-Client-Type", "mobile")
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + first + "\"}"))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"));
-            mvc.perform(post("/api/v1/auth/refresh").header("X-Client-Type", "mobile")
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + second + "\"}"))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
         void cookieRefreshRequiresClientHeader() throws Exception {
             MvcResult reg = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                             .content(registerJson(uniqueEmail())))

@@ -63,6 +63,8 @@ pocketwise:
     issuer: ${POCKETWISE_JWT_ISSUER:https://api.pocketwise.local}
     access-token-ttl: ${POCKETWISE_ACCESS_TOKEN_TTL:PT15M}
     refresh-token-ttl: ${POCKETWISE_REFRESH_TOKEN_TTL:P30D}
+    # A page reloaded mid-refresh never stores its new cookie; it may retry with the old token for this long.
+    refresh-rotation-grace: ${POCKETWISE_REFRESH_ROTATION_GRACE:PT30S}
   web-base-url: ${POCKETWISE_WEB_BASE_URL:http://localhost:3000}
   cors-allowed-origins: ${POCKETWISE_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   cookie-secure: ${POCKETWISE_COOKIE_SECURE:true}

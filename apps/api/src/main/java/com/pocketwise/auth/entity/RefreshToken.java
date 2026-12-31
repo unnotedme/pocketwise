@@ -4,6 +4,7 @@ import com.pocketwise.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -44,6 +45,14 @@ public class RefreshToken extends BaseEntity {
     }
 
     public boolean isRevoked() { return revokedAt != null; }
+
+    /**
+     * True when this token was revoked by being rotated, less than {@code window} ago. Logout, password changes and
+     * family revocation leave no replacement, so tokens they revoked never match.
+     */
+    public boolean wasRotatedWithin(Duration window, Instant now) {
+        return revokedAt != null && replacedById != null && now.isBefore(revokedAt.plus(window));
+    }
 
     public boolean isExpired(Instant now) { return !now.isBefore(expiresAt); }
 
