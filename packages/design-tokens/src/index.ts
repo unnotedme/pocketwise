@@ -6,16 +6,16 @@
 
 export const colors = {
   primary: '#315641',
-  primaryLight: '#DCE9DF',
+  primaryLight: '#E7F0E9',
   primaryForeground: '#FFFFFF',
-  background: '#F7F6F0',
+  background: '#F9F8F6',
   surface: '#FFFFFF',
   secondary: '#B9C7B2',
   accent: '#C98267',
-  textPrimary: '#26352D',
-  textSecondary: '#5F6B63',
-  border: '#E6E8E1',
-  success: '#48856A',
+  textPrimary: '#2C2B28',
+  textSecondary: '#67655F',
+  border: '#E9E7E3',
+  success: '#2F7256',
   warning: '#D39B50',
   danger: '#C66D68',
   dangerStrong: '#A4504B',
@@ -40,10 +40,10 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 6,
+  md: 8,
+  lg: 10,
+  xl: 14,
   full: 9999,
 } as const;
 
@@ -72,8 +72,8 @@ export const typography = {
 } as const;
 
 export const shadows = {
-  soft: '0 1px 2px rgba(38, 53, 45, 0.04), 0 4px 16px rgba(38, 53, 45, 0.06)',
-  raised: '0 2px 4px rgba(38, 53, 45, 0.06), 0 12px 32px rgba(38, 53, 45, 0.08)',
+  soft: '0 1px 2px rgba(44, 43, 40, 0.08)',
+  raised: '0 1px 2px rgba(44, 43, 40, 0.06), 0 12px 32px rgba(44, 43, 40, 0.12)',
 } as const;
 
 export const motion = {

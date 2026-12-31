@@ -10,13 +10,13 @@ export const Checkbox = forwardRef<
   const inputId = id ?? generated;
   const hintId = hint ? `${inputId}-hint` : undefined;
   return (
-    <div className={cn('flex items-start gap-3', className)}>
+    <div className={cn('flex items-start gap-2.5', className)}>
       <input
         ref={ref}
         id={inputId}
         type="checkbox"
         aria-describedby={hintId}
-        className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-border accent-[var(--color-primary)]"
+        className="mt-1 h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5 shrink-0 cursor-pointer rounded border-border accent-[var(--color-primary)]"
         {...props}
       />
       <div className="flex flex-col">

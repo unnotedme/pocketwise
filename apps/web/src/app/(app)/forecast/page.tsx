@@ -51,30 +51,30 @@ export default function ForecastPage() {
         />
       )}
       {f?.available && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-6">
-            <dl className="grid gap-4 sm:grid-cols-3">
-              <Card className="p-4">
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-8">
+            <dl className="grid gap-6 sm:grid-cols-3">
+              <div>
                 <dt className="text-sm text-text-secondary">Balance now</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{m(f.startingBalance ?? '0')}</dd>
+                <dd className="text-xl font-semibold tabular-nums">{m(f.startingBalance ?? '0')}</dd>
                 <dd className="text-sm text-text-secondary">{f.accountCount} account{f.accountCount === 1 ? '' : 's'}</dd>
-              </Card>
-              <Card className="p-4">
+              </div>
+              <div>
                 <dt className="text-sm text-text-secondary">Lowest before payday</dt>
                 {f.lowestBeforePayday && f.lowestBeforePaydayDate ? (
                   <>
-                    <dd className="text-2xl font-semibold tabular-nums">{m(f.lowestBeforePayday)}</dd>
+                    <dd className="text-xl font-semibold tabular-nums">{m(f.lowestBeforePayday)}</dd>
                     <dd className="text-sm text-text-secondary">{relativeDayInSentence(f.lowestBeforePaydayDate, today, locale)}, payday {relativeDayInSentence(f.nextPayday!, today, locale)}</dd>
                   </>
                 ) : (
                   <dd className="text-sm">No payday scheduled. <Link href="/income" className="text-primary underline underline-offset-4">Add income</Link></dd>
                 )}
-              </Card>
-              <Card className="p-4">
+              </div>
+              <div>
                 <dt className="text-sm text-text-secondary">Lowest in {Number(days)} days</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{m(f.lowestBalance ?? '0')}</dd>
+                <dd className="text-xl font-semibold tabular-nums">{m(f.lowestBalance ?? '0')}</dd>
                 {f.lowestDate && <dd className="text-sm text-text-secondary">{relativeDayInSentence(f.lowestDate, today, locale)}</dd>}
-              </Card>
+              </div>
             </dl>
 
             {f.firstBelowZero && (
@@ -84,7 +84,7 @@ export default function ForecastPage() {
               </Alert>
             )}
 
-            <Card>
+            <Card flat>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
                 <Segmented legend="Look ahead" value={days} onChange={setDays}
                   options={[{ value: '30', label: '30 days' }, { value: '60', label: '60 days' }, { value: '90', label: '90 days' }]} />
@@ -99,14 +99,14 @@ export default function ForecastPage() {
             </Card>
 
             {upcoming.length > 0 && (
-              <Card>
+              <Card flat>
                 <CardHeader>
                   <CardTitle>What’s coming up</CardTitle>
                   <CardDescription>“Likely charges” repeat in your spending but aren’t set up as bills. <Link href="/bills" className="text-primary underline underline-offset-4">Review them on Bills</Link>.</CardDescription>
                 </CardHeader>
-                <ul className="-mx-6 divide-y divide-border">
+                <ul className="divide-y divide-border">
                   {upcoming.map((d) => (
-                    <li key={d.date} className="px-6 py-3">
+                    <li key={d.date} className="py-2.5">
                       <p className="text-sm font-medium">{formatDate(d.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
                       <ul className="mt-1 flex flex-col gap-1">
                         {d.events.map((e, i) => (
@@ -125,15 +125,15 @@ export default function ForecastPage() {
             )}
           </div>
 
-          <div className="flex flex-col gap-6">
-            <Card className="self-start">
+          <div className="flex flex-col gap-8">
+            <Card className="border-transparent bg-background">
               <CardHeader>
                 <CardTitle id="afford">Can I afford this?</CardTitle>
                 <CardDescription>See how a purchase changes the weeks ahead before you make it.</CardDescription>
               </CardHeader>
               <AffordCheck />
             </Card>
-            <Card className="self-start">
+            <Card flat>
               <CardHeader><CardTitle>How this is worked out</CardTitle></CardHeader>
               <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-text-secondary">
                 <li>It starts from the accounts that count toward available to spend.</li>

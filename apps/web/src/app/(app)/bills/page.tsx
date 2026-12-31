@@ -73,8 +73,9 @@ export default function BillsPage() {
       />
       {household && (
         <Segmented
-          className="mb-4 max-w-md"
+          className="mb-6 w-fit max-w-full"
           legend="Show"
+          hideLegend
           value={scope}
           options={[
             { value: 'MINE', label: 'Bills I pay' },
@@ -101,12 +102,12 @@ export default function BillsPage() {
       )}
 
       {open.length > 0 && (
-        <Card className="mb-6">
+        <Card flat className="mb-8">
           <CardHeader>
             <CardTitle>Coming up</CardTitle>
             <CardDescription>Unpaid bills in the next 45 days, and any still open from the last 90.</CardDescription>
           </CardHeader>
-          <ul className="-mx-6 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {open.map((o) => (
               <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} me={user?.id} memberName={memberName} />
             ))}
@@ -115,11 +116,11 @@ export default function BillsPage() {
       )}
 
       {recent.length > 0 && (
-        <Card className="mb-6">
+        <Card flat className="mb-8">
           <CardHeader>
             <CardTitle>Recently paid or skipped</CardTitle>
           </CardHeader>
-          <ul className="-mx-6 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {recent.map((o) => (
               <OccurrenceRow key={o.id} o={o} today={today} locale={locale} onPay={() => pay(o)} act={act} me={user?.id} memberName={memberName} />
             ))}
@@ -128,48 +129,51 @@ export default function BillsPage() {
       )}
 
       {bills.data && bills.data.length > 0 && (
-        <section aria-labelledby="all-bills">
-          <h2 id="all-bills" className="mb-3 text-lg">All bills</h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+        <section aria-labelledby="all-bills" className="border-t border-border pt-6">
+          <h2 id="all-bills" className="mb-2 text-base">All bills</h2>
+          <ul className="divide-y divide-border">
             {bills.data.map((b) => (
               <li key={b.id}>
-                <Card className="flex h-full flex-col gap-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold">{b.name}</h3>
-                      {b.autopay && <Badge>Autopay</Badge>}
-                      {b.ownership === 'SHARED' && <Badge className="border border-border bg-background text-text-secondary">Shared</Badge>}
-                      {b.status === 'CANCELLED' && <Badge className="border border-border bg-background text-text-secondary">Stopped</Badge>}
+                      <h3 className="font-medium">{b.name}</h3>
+                      {b.autopay && <Badge tone="neutral">Autopay</Badge>}
+                      {b.ownership === 'SHARED' && <Badge tone="neutral">Shared</Badge>}
+                      {b.status === 'CANCELLED' && <Badge tone="neutral">Stopped</Badge>}
                     </div>
-                    <Amount value={b.amount} currency={b.currency} className="font-semibold" />
-                  </div>
-                  <p className="text-sm">{describeSchedule(b.schedule, locale)}</p>
-                  {b.ownership === 'SHARED' && (
                     <p className="text-sm text-text-secondary">
-                      Added by {memberName(b.ownerUserId)} · paid by {memberName(b.responsibleUserId)}
+                      {describeSchedule(b.schedule, locale)}
+                      {' · '}
+                      {b.nextDueDate ? `next due ${relativeDayInSentence(b.nextDueDate, today, locale)}` : 'no upcoming due dates'}
+                      {b.ownership === 'SHARED' && ` · added by ${memberName(b.ownerUserId)}, paid by ${memberName(b.responsibleUserId)}`}
                     </p>
-                  )}
-                  <p className="text-sm text-text-secondary">
-                    {b.nextDueDate ? `Next due ${relativeDayInSentence(b.nextDueDate, today, locale)}` : 'No upcoming due dates'}
-                  </p>
-                  {b.editable && <div className="mt-auto flex flex-wrap gap-1 pt-2">
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(b)}><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
-                    {b.status === 'ACTIVE' ? (
-                      <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.cancel(b.id))}><Pause className="h-4 w-4" aria-hidden /> Stop</Button>
-                    ) : (
-                      <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.reactivate(b.id))}><Play className="h-4 w-4" aria-hidden /> Resume</Button>
+                    {confirmDelete === b.id && <p className="text-sm">Delete this bill? Paid bills stay in your history.</p>}
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <Amount value={b.amount} currency={b.currency} className="font-medium" />
+                    {b.editable && (
+                      <div className="flex gap-1">
+                        {confirmDelete === b.id ? (
+                          <>
+                            <Button size="sm" variant="danger" onClick={() => act(async () => { await api.bills.remove(b.id); setConfirmDelete(null); })}>Delete {b.name}</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Keep</Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button size="icon" variant="ghost" title="Edit" aria-label={`Edit ${b.name}`} onClick={() => setEditing(b)}><Pencil className="h-4 w-4" aria-hidden /></Button>
+                            {b.status === 'ACTIVE' ? (
+                              <Button size="icon" variant="ghost" title="Stop" aria-label={`Stop ${b.name}`} onClick={() => act(() => api.bills.cancel(b.id))}><Pause className="h-4 w-4" aria-hidden /></Button>
+                            ) : (
+                              <Button size="icon" variant="ghost" title="Resume" aria-label={`Resume ${b.name}`} onClick={() => act(() => api.bills.reactivate(b.id))}><Play className="h-4 w-4" aria-hidden /></Button>
+                            )}
+                            <Button size="icon" variant="ghost" title="Delete" aria-label={`Delete ${b.name}`} onClick={() => setConfirmDelete(b.id)}><Trash2 className="h-4 w-4" aria-hidden /></Button>
+                          </>
+                        )}
+                      </div>
                     )}
-                    {confirmDelete === b.id ? (
-                      <>
-                        <Button size="sm" variant="danger" onClick={() => act(async () => { await api.bills.remove(b.id); setConfirmDelete(null); })}>Delete {b.name}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Keep</Button>
-                      </>
-                    ) : (
-                      <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(b.id)} aria-label={`Delete ${b.name}`}><Trash2 className="h-4 w-4" aria-hidden /> Delete</Button>
-                    )}
-                  </div>}
-                  {confirmDelete === b.id && <p className="text-sm text-text-secondary">Paid bills stay in your history.</p>}
-                </Card>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
@@ -210,7 +214,7 @@ function OccurrenceRow({
   const partial = o.paidAmount !== '0.00' && o.status !== 'PAID';
   const unpaid = o.status === 'OVERDUE' || o.status === 'DUE' || o.status === 'UPCOMING';
   return (
-    <li className="flex flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{o.billName}</span>
@@ -225,10 +229,10 @@ function OccurrenceRow({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        <Amount value={o.amount} currency={o.currency} className="mr-2 font-semibold" />
+        <Amount value={o.amount} currency={o.currency} className="mr-2 font-medium" />
         {unpaid && (
           <>
-            <Button size="sm" onClick={onPay}>Mark paid</Button>
+            <Button size="sm" variant="outline" onClick={onPay}>Mark paid</Button>
             {o.paidAmount === '0.00' && o.editable && (
               <Button size="sm" variant="ghost" onClick={() => act(() => api.bills.skip(o.id))}>Skip</Button>
             )}

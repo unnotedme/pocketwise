@@ -87,7 +87,7 @@ function Verdict({ r, d, locale }: { r: AffordResult; d: (v: string) => string; 
   const what = r.description === 'This purchase' ? `${m(r.amount)}` : `${r.description} (${m(r.amount)})`;
   const good = r.verdict === 'COMFORTABLE';
   return (
-    <div className={cn('rounded-lg border p-4', good ? 'border-success/30 bg-success/10' : 'border-primary-light bg-primary-light/50')}>
+    <div className={cn('rounded-md p-4', good ? 'bg-success/10' : 'bg-surface')}>
       <p className="text-lg font-semibold">{HEADLINE[r.verdict]}</p>
       <p className="mt-1">
         {r.verdict === 'COMFORTABLE' && <>After {what} on {d(r.date)}, your balance stays above a {m(r.cushion)} cushion. Its lowest point would be {m(r.lowestWith)} on {d(r.lowestWithDate)}.</>}

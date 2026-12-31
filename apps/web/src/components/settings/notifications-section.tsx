@@ -155,7 +155,7 @@ function PreferencesForm({ prefs }: { prefs: NotificationPreferences }) {
                 {visible.map((c) => {
                   const unavailable = channelNote(c.key, prefs) !== null;
                   return (
-                    <td key={c.key} className="px-2 py-3 text-center">
+                    <td key={c.key} className="py-3 text-center">
                       <input
                         type="checkbox"
                         className="h-5 w-5 cursor-pointer accent-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"

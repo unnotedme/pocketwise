@@ -9,13 +9,11 @@ import {
   type CalendarRange,
   type IncomeOccurrence,
 } from '@pocketwise/types';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Amount } from '@/components/finance/amount';
 import { BillStatusBadge, IncomeStatusBadge } from '@/components/finance/status-badge';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
 import { Spinner } from '@/components/ui/spinner';
 import { money, useLocale, useToday } from '@/lib/format';
@@ -65,17 +63,13 @@ export default function CalendarPage() {
     <>
       <PageHeader title="Calendar" description="Paydays, bills and daily spending at a glance." />
       {error && <Alert tone="error" className="mb-4">We couldn’t load the calendar. Please try again.</Alert>}
-      <Card className="p-3 sm:p-6">
-        <div className="mb-3 flex items-center justify-between">
-          <Button variant="ghost" size="icon" onClick={() => go(-1)} aria-label="Previous month">
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-          </Button>
-          <h2 className="text-lg font-semibold" aria-live="polite">
-            {formatDate(month, locale, { month: 'long', year: 'numeric' })}
-          </h2>
-          <Button variant="ghost" size="icon" onClick={() => go(1)} aria-label="Next month">
-            <ChevronRight className="h-5 w-5" aria-hidden />
-          </Button>
+      <div>
+        <div className="mb-4">
+          <MonthNav
+            label={formatDate(month, locale, { month: 'long', year: 'numeric' })}
+            onPrevious={() => go(-1)}
+            onNext={() => go(1)}
+          />
         </div>
         {isLoading && <Spinner label="Loading calendar" />}
         <table className="w-full table-fixed border-collapse" aria-label="Month calendar">
@@ -102,7 +96,7 @@ export default function CalendarPage() {
                     info?.spent ? `${money(info.spent, currency)} spent` : null,
                   ].filter(Boolean).join(', ');
                   return (
-                    <td key={day} className="p-0.5 align-top">
+                    <td key={day} className="border-t border-border p-0.5 align-top">
                       <button
                         type="button"
                         onClick={() => setSelected(day)}
@@ -110,17 +104,17 @@ export default function CalendarPage() {
                         aria-label={`${formatDate(day, locale, { weekday: 'long', month: 'long', day: 'numeric' })}${day === today ? ', today' : ''}${summary ? `: ${summary}` : ''}`}
                         className={cn(
                           'flex h-16 w-full flex-col items-start gap-1 rounded-md border p-1.5 text-left sm:h-24',
-                          selected === day ? 'border-primary bg-primary-light/40' : 'border-transparent hover:bg-background',
+                          selected === day ? 'border-primary/30 bg-primary-light/60' : 'border-transparent hover:bg-background',
                           !inMonth && 'text-text-secondary',
                         )}
                       >
-                        <span className={cn('flex h-6 w-6 items-center justify-center rounded-full text-sm', day === today && 'bg-primary font-semibold text-primary-foreground')}>
+                        <span className={cn('flex h-6 min-w-6 items-center justify-center rounded-full text-sm', day === today && 'bg-primary font-semibold text-primary-foreground')}>
                           {Number(day.slice(8))}
                         </span>
                         <span className="flex flex-wrap gap-1" aria-hidden>
-                          {incomeCount > 0 && <span className="h-2 w-2 rounded-full bg-success" />}
+                          {incomeCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-success" />}
                           {billCount > 0 && (
-                            <span className={cn('h-2 w-2 rounded-full', info!.bills.some((b) => b.status === 'OVERDUE') ? 'bg-danger' : info!.bills.every((b) => b.status === 'PAID') ? 'bg-secondary' : 'bg-warning')} />
+                            <span className={cn('h-1.5 w-1.5 rounded-full', info!.bills.some((b) => b.status === 'OVERDUE') ? 'bg-danger' : info!.bills.every((b) => b.status === 'PAID') ? 'bg-secondary' : 'bg-warning')} />
                           )}
                         </span>
                         {info?.spent && (
@@ -137,42 +131,40 @@ export default function CalendarPage() {
           </tbody>
         </table>
         <ul className="mt-3 flex flex-wrap gap-4 text-xs text-text-secondary" aria-label="Legend">
-          <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" aria-hidden /> Payday</li>
-          <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warning" aria-hidden /> Bill due</li>
-          <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-secondary" aria-hidden /> Bill paid</li>
-          <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-danger" aria-hidden /> Past due</li>
+          <li className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> Payday</li>
+          <li className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden /> Bill due</li>
+          <li className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden /> Bill paid</li>
+          <li className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden /> Past due</li>
         </ul>
-      </Card>
+      </div>
 
-      <section className="mt-6" aria-labelledby="selected-day" aria-live="polite">
-        <h2 id="selected-day" className="mb-3 text-lg">
+      <section className="mt-10" aria-labelledby="selected-day" aria-live="polite">
+        <h2 id="selected-day" className="mb-2 text-base">
           {formatDate(selected, locale, { weekday: 'long', month: 'long', day: 'numeric' })}
         </h2>
         {!sel || (sel.bills.length === 0 && sel.income.length === 0 && !sel.spent) ? (
           <p className="text-sm text-text-secondary">Nothing scheduled or recorded on this day.</p>
         ) : (
-          <Card className="p-0">
-            <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border">
               {sel.income.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{i.sourceName}</span><IncomeStatusBadge status={i.status} late={i.late} /></span>
                   <Amount value={i.receivedAmount ?? i.expectedAmount} currency={i.currency} direction={i.status === 'RECEIVED' ? 'CREDIT' : undefined} />
                 </li>
               ))}
               {sel.bills.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{b.billName}</span><BillStatusBadge status={b.status} /></span>
                   <Amount value={b.amount} currency={b.currency} />
                 </li>
               ))}
               {sel.spent && (
-                <li className="flex items-center justify-between gap-3 px-4 py-3">
+                <li className="flex items-center justify-between gap-3 py-2.5">
                   <span className="text-text-secondary">Spent this day</span>
                   <Amount value={sel.spent} currency={currency} />
                 </li>
               )}
             </ul>
-          </Card>
         )}
         <p className="mt-3 text-sm text-text-secondary">Manage paydays on the Income page and bills on the Bills page.</p>
       </section>

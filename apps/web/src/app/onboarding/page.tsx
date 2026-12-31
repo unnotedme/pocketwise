@@ -85,7 +85,7 @@ function OnboardingWizard({ user }: { user: User }) {
   return (
     <div className="flex min-h-dvh flex-col items-center px-4 py-10">
       <Logo className="mb-8" />
-      <main id="main" className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-soft sm:p-8">
+      <main id="main" className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 sm:p-8">
         <p className="text-sm text-text-secondary" aria-live="polite">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
         <div className="mb-6 mt-2 flex gap-1.5" aria-hidden>
           {STEPS.map((s, i) => (

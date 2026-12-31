@@ -103,7 +103,7 @@ test('share with a household without exposing private spending', async ({ browse
   await blair.page.goto('/bills');
   await blair.page.getByText('All shared in Maple Street').click();
   await expect(blair.page.getByRole('heading', { name: 'Internet' })).toBeVisible();
-  await expect(blair.page.getByText('Added by Alex · paid by Alex')).toBeVisible();
+  await expect(blair.page.getByText('added by Alex, paid by Alex')).toBeVisible();
   await expect(blair.page.getByRole('button', { name: 'Delete Internet' })).toHaveCount(0);
 
   // The household summary counts only shared spending, and the calculator splits the bill.

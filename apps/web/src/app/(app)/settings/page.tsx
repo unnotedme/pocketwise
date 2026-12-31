@@ -18,15 +18,15 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Your profile, preferences and privacy." />
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
-      <div className="flex flex-col gap-6">
-        <Card>
+      <div className="flex max-w-3xl flex-col gap-10">
+        <Card flat>
           <CardHeader>
             <CardTitle>Profile & preferences</CardTitle>
             <CardDescription>Signed in as {user.email}</CardDescription>
           </CardHeader>
           <ProfileForm user={user} onSaved={setUser} />
         </Card>
-        <Card id="notifications" className="scroll-mt-24">
+        <Card flat id="notifications" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>Notifications</CardTitle>
             <CardDescription>
@@ -35,14 +35,14 @@ export default function SettingsPage() {
           </CardHeader>
           <NotificationsSection />
         </Card>
-        <Card>
+        <Card flat>
           <CardHeader>
             <CardTitle>Categories</CardTitle>
             <CardDescription>Group your spending and income the way that makes sense to you.</CardDescription>
           </CardHeader>
           <CategoriesSection />
         </Card>
-        <Card>
+        <Card flat>
           <CardHeader>
             <CardTitle>Password</CardTitle>
             <CardDescription>
@@ -60,7 +60,7 @@ export default function SettingsPage() {
             <ChangePasswordForm />
           )}
         </Card>
-        <Card>
+        <Card flat>
           <CardHeader>
             <CardTitle>Your data</CardTitle>
             <CardDescription>
@@ -70,7 +70,7 @@ export default function SettingsPage() {
           </CardHeader>
           <DataExport />
         </Card>
-        <Card className="border-danger/40">
+        <Card flat>
           <CardHeader>
             <CardTitle>Delete account</CardTitle>
             <CardDescription>

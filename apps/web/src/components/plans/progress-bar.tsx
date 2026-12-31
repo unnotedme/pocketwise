@@ -21,7 +21,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={width}
-      className="h-2.5 w-full overflow-hidden rounded-full bg-background ring-1 ring-inset ring-border"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-text-primary/[0.07]"
     >
       <div
         className={cn(

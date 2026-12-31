@@ -1,11 +1,22 @@
 # Project Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-31_
 
 ## Current stage
 **Phase 8: Money tools** is complete. Phases 1–8 are merged into `develop` and `main` on GitHub at
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
+
+## Cleaner look for the web app (on `feature/cleaner-look`, not merged yet)
+- White pages with a warm off-white sidebar, neutral greys, hairlines instead of shadowed cards; green only as an accent.
+- Sidebar grouped into Money, Planning and You; it stays in place while the page scrolls.
+- Lists are plain rows. Bills, income sources and accounts moved from cards to rows with icon buttons (each has an
+  accessible name). Filters on Transactions fit one line. Budgets and savings goals keep their tiles.
+- Controls are compact with a mouse and full size on touch screens.
+- The shared colour tokens changed, so the mobile app picks up the new neutrals; its layout is unchanged and it has
+  not been looked at in the simulator since. README and showcase screenshots still show the old look.
+- **Known issue (older than this work):** reloading a page before it has finished loading can sign you out. The
+  interrupted refresh leaves the browser with a rotated token, which `SessionService.rotate` treats as theft.
 
 ## Phase 8: Money tools (completed features)
 - **Category rules**: “when the description contains *sobeys*, use Groceries”. Applied to transactions you add,

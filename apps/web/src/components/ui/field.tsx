@@ -21,7 +21,11 @@ export function Field({ label, error, hint, children }: FieldProps) {
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {isValidElement(children)
-        ? cloneElement(children, { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy })
+        ? cloneElement(children, {
+            id,
+            'aria-invalid': error ? true : undefined,
+            'aria-describedby': describedBy,
+          })
         : children}
       {hint && !error && (
         <p id={hintId} className="text-sm text-text-secondary">

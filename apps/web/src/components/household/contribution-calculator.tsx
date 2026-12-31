@@ -65,7 +65,7 @@ export function ContributionCalculator({
   };
 
   return (
-    <Card>
+    <Card flat>
       <CardHeader>
         <CardTitle>Who puts in what</CardTitle>
         <CardDescription>

@@ -91,7 +91,7 @@ export function Tooltip({ x, y, width, children }: { x: number; y: number; width
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 w-[180px] rounded-md border border-border bg-surface p-3 text-sm shadow-soft"
+      className="pointer-events-none absolute z-10 w-[180px] rounded-md border border-border bg-surface p-3 text-sm shadow-raised"
       style={{ left, top: Math.max(0, y) }}
     >
       {children}
@@ -229,8 +229,8 @@ export function CategoryBreakdown({ categories, currency, locale, monthName }: {
                 <span className="font-medium text-text-primary">{fmt(c.amount)}</span> · {c.percent}%
               </span>
             </div>
-            <div className="h-3 rounded-full bg-primary-light/50" aria-hidden>
-              <div className="h-3 rounded-full bg-primary" style={{ width: `${max > 0 ? Math.max(2, (Number(c.amount) / max) * 100) : 0}%` }} />
+            <div className="h-1.5 rounded-full bg-text-primary/[0.05]" aria-hidden>
+              <div className="h-1.5 rounded-full bg-primary" style={{ width: `${max > 0 ? Math.max(2, (Number(c.amount) / max) * 100) : 0}%` }} />
             </div>
           </li>
         ))}

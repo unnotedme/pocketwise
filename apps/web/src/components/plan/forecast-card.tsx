@@ -16,10 +16,10 @@ export function ForecastCard() {
   const m = (v: string) => money(v, f.currency, locale);
   const beforePayday = f.lowestBeforePayday && f.lowestBeforePaydayDate;
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
+    <Card className="border-transparent bg-background">
+      <CardHeader className="mb-2 flex-row items-center justify-between">
         <CardTitle>Plan ahead</CardTitle>
-        <Link href="/forecast" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary">Forecast <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+        <Link href="/forecast" className="inline-flex min-h-6 items-center gap-1 text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11">Forecast <ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
       </CardHeader>
       <p>
         {beforePayday
@@ -29,8 +29,8 @@ export function ForecastCard() {
       {f.firstBelowZero && (
         <p className="mt-1 text-sm text-text-secondary">It could go below $0 around {relativeDayInSentence(f.firstBelowZero, today, locale)} — the forecast shows what’s behind it.</p>
       )}
-      <Link href="/forecast#afford" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary">
-        Can I afford something? <ArrowRight className="h-4 w-4" aria-hidden />
+      <Link href="/forecast#afford" className="mt-2 inline-flex min-h-8 items-center gap-1 text-sm font-medium text-primary pointer-coarse:min-h-11">
+        Can I afford something? <ArrowRight className="h-3.5 w-3.5" aria-hidden />
       </Link>
     </Card>
   );

@@ -9,7 +9,8 @@
   }
   body {
     @apply bg-background text-text-primary font-sans antialiased;
-    line-height: 1.6;
+    font-size: 0.9375rem;
+    line-height: 1.55;
   }
   h1, h2, h3 {
     @apply text-text-primary font-semibold tracking-tight;
@@ -21,6 +22,13 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+}
+
+/* The arrow on native selects. A class of its own, so it never competes with the background colour utilities. */
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2367655F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-position: right 0.625rem center;
+  background-repeat: no-repeat;
 }
 
 /* Respect reduced-motion preferences (WCAG 2.3.3). */

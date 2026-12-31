@@ -21,7 +21,7 @@ const RANGES = [3, 6, 12] as const;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-border bg-surface p-4">
+    <div className="flex flex-col gap-0.5">
       <span className="text-sm text-text-secondary">{label}</span>
       <span className="text-xl font-semibold tabular-nums">{value}</span>
       {hint && <span className="text-xs text-text-secondary">{hint}</span>}
@@ -47,8 +47,8 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeader title="Reports" description="Where your money came from and where it went, month by month." />
-      <div className="mb-6 flex flex-wrap gap-4">
-        <div className="w-60">
+      <div className="mb-8 flex flex-wrap gap-4">
+        <div className="w-52">
           <Field label="Month">
             <Select value={month} onChange={(e) => setMonth(e.target.value)}>
               {monthChoices.map((m) => (
@@ -57,7 +57,7 @@ export default function ReportsPage() {
             </Select>
           </Field>
         </div>
-        <div className="w-60">
+        <div className="w-52">
           <Field label="Compare over">
             <Select value={String(months)} onChange={(e) => setMonths(Number(e.target.value))}>
               {RANGES.map((r) => <option key={r} value={r}>{r} months</option>)}
@@ -76,13 +76,13 @@ export default function ReportsPage() {
         />
       )}
       {data && data.hasData && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
           {data.otherCurrenciesExcluded && (
             <Alert>These reports are in {data.currency}. Activity in other currencies isn’t included.</Alert>
           )}
-          <Card><IncomeSpendingChart months={data.months} currency={data.currency} locale={locale} /></Card>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+          <Card flat><IncomeSpendingChart months={data.months} currency={data.currency} locale={locale} /></Card>
+          <div className="grid gap-10 lg:grid-cols-2">
+            <Card flat>
               {data.categories.length > 0 ? (
                 <CategoryBreakdown categories={data.categories} currency={data.currency} locale={locale}
                   monthName={monthLabel(data.month, locale, true)} />
@@ -90,11 +90,11 @@ export default function ReportsPage() {
                 <p className="text-sm text-text-secondary">No spending recorded in {monthLabel(data.month, locale, true)}.</p>
               )}
             </Card>
-            <Card>
+            <Card flat>
               <section aria-labelledby="ownership-title" className="flex flex-col gap-3">
                 <h2 id="ownership-title" className="font-semibold">Personal and shared, {monthLabel(data.month, locale, true)}</h2>
                 <p className="text-sm text-text-secondary">What you spent on your own versus for your household.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   <Stat label="Just you" value={money(data.ownership.yourPrivate, data.currency, locale)} hint="Private: only you see these" />
                   <Stat label="Your shared spending" value={money(data.ownership.yourShared, data.currency, locale)} />
                   {data.ownership.householdShared !== null && (
@@ -107,7 +107,7 @@ export default function ReportsPage() {
             </Card>
           </div>
           {data.trends.length > 0 && data.months.length > 1 && (
-            <Card><TrendChart trends={data.trends} months={data.months} currency={data.currency} locale={locale} /></Card>
+            <Card flat><TrendChart trends={data.trends} months={data.months} currency={data.currency} locale={locale} /></Card>
           )}
         </div>
       )}

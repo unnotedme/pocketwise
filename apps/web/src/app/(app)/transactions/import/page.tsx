@@ -135,7 +135,7 @@ export default function ImportPage() {
 
   return (
     <>
-      <Link href="/transactions" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm text-primary">
+      <Link href="/transactions" className="mb-2 inline-flex min-h-6 items-center gap-1 text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Transactions
       </Link>
       <PageHeader
@@ -158,7 +158,7 @@ export default function ImportPage() {
         )}
       </div>
 
-      <Card className="mb-6">
+      <Card flat className="mb-8">
         <CardHeader>
           <CardTitle>1. Choose the account and file</CardTitle>
           <CardDescription>
@@ -191,7 +191,7 @@ export default function ImportPage() {
             <LayoutCard preview={preview} layout={layout} onChange={setLayout} busy={busy === 'preview'} onApply={() => runPreview(layout)} />
           )}
 
-          <Card className="mb-6">
+          <Card flat className="mb-8">
             <CardHeader>
               <CardTitle>{preview.format === 'CSV' ? '3' : '2'}. Check the transactions</CardTitle>
               <CardDescription>
@@ -202,23 +202,23 @@ export default function ImportPage() {
               </CardDescription>
             </CardHeader>
             {preview.warnings.map((w) => <Alert key={w} className="mb-3">{w}</Alert>)}
-            <div className="-mx-6 overflow-x-auto">
+            <div className="-mx-2 overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <caption className="sr-only">Transactions in {preview.fileName}</caption>
                 <thead className="text-left text-text-secondary">
                   <tr className="border-b border-border">
-                    <th scope="col" className="px-6 py-2 font-medium">Import</th>
+                    <th scope="col" className="px-2 py-2 font-medium">Import</th>
                     <th scope="col" className="px-2 py-2 font-medium">Date</th>
                     <th scope="col" className="px-2 py-2 font-medium">Description</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Amount</th>
                     <th scope="col" className="px-2 py-2 font-medium">Category</th>
-                    <th scope="col" className="px-6 py-2 font-medium">Status</th>
+                    <th scope="col" className="px-2 py-2 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {preview.rows.slice(0, shown).map((r) => (
                     <tr key={r.line} className={importable(r) ? '' : 'text-text-secondary'}>
-                      <td className="px-6 py-1">
+                      <td className="px-2 py-1">
                         <Checkbox
                           label={<span className="sr-only">Import line {r.line}{r.description ? `, ${r.description}` : ''}</span>}
                           disabled={!importable(r)}
@@ -244,8 +244,8 @@ export default function ImportPage() {
                           />
                         ) : null}
                       </td>
-                      <td className="px-6 py-1">
-                        <Badge className={r.status === 'NEW' ? undefined : 'border border-border bg-background text-text-secondary'}>{STATUS_TEXT[r.status]}</Badge>
+                      <td className="px-2 py-1">
+                        <Badge tone={r.status === 'NEW' ? 'default' : 'neutral'}>{STATUS_TEXT[r.status]}</Badge>
                         {r.message && <p className="mt-0.5 text-xs text-text-secondary">{r.message}</p>}
                       </td>
                     </tr>
@@ -271,11 +271,10 @@ export default function ImportPage() {
 
       {imports.data && imports.data.length > 0 && (
         <section aria-labelledby="past-imports">
-          <h2 id="past-imports" className="mb-3 text-lg">Recent imports</h2>
-          <Card className="p-0">
-            <ul className="divide-y divide-border">
+          <h2 id="past-imports" className="mb-2 text-base">Recent imports</h2>
+          <ul className="divide-y divide-border">
               {imports.data.map((i) => (
-                <li key={i.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <li key={i.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{i.fileName}</p>
                     <p className="text-sm text-text-secondary">
@@ -291,8 +290,7 @@ export default function ImportPage() {
                 </li>
               ))}
             </ul>
-          </Card>
-        </section>
+                  </section>
       )}
     </>
   );
@@ -330,7 +328,7 @@ function LayoutCard({
   );
 
   return (
-    <Card className="mb-6">
+    <Card flat className="mb-8">
       <CardHeader>
         <CardTitle>2. Check how the file was read</CardTitle>
         <CardDescription>We guessed the columns. If dates, descriptions or amounts look wrong below, adjust them here.</CardDescription>
