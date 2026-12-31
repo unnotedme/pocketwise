@@ -4,7 +4,9 @@ import com.pocketwise.bank.config.BankIntegration;
 import com.pocketwise.bank.config.BankProperties;
 import com.pocketwise.bank.repository.FinancialConnectionRepository;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,9 @@ import org.springframework.stereotype.Component;
 public class BankSyncScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(BankSyncScheduler.class);
+
+    /** How long after connecting we keep checking for the first transactions and then the older history. */
+    static final Duration NEW_CONNECTION = Duration.ofMinutes(15);
 
     private final BankProperties props;
     private final BankIntegration bank;
@@ -41,9 +46,28 @@ public class BankSyncScheduler {
         if (!props.scheduledSyncEnabled() || !bank.enabled()) {
             return;
         }
-        Instant due = clock.instant().minus(props.scheduledSyncInterval());
+        int ran = syncDue(connections.findActiveIds(bank.provider().id()), clock.instant().minus(props.scheduledSyncInterval()));
+        if (ran > 0) {
+            log.info("Scheduled bank sync refreshed {} connection(s)", ran);
+        }
+    }
+
+    /**
+     * A provider needs from seconds to a few minutes to prepare a newly connected bank, and says nothing if webhooks
+     * aren't set up. Check often at first, so transactions don't wait for the next regular sync.
+     */
+    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "PT30S")
+    public void runNewConnections() {
+        if (!props.scheduledSyncEnabled() || !bank.enabled() || bank.provider().isMock()) {
+            return;
+        }
+        Instant now = clock.instant();
+        syncDue(connections.findActiveIdsConnectedSince(bank.provider().id(), now.minus(NEW_CONNECTION)), now.minusSeconds(25));
+    }
+
+    private int syncDue(List<UUID> ids, Instant due) {
         int ran = 0;
-        for (UUID id : connections.findActiveIds(bank.provider().id())) {
+        for (UUID id : ids) {
             var c = connections.findById(id).orElse(null);
             if (c == null || (c.getLastSyncAttemptAt() != null && c.getLastSyncAttemptAt().isAfter(due))) {
                 continue;
@@ -56,8 +80,6 @@ public class BankSyncScheduler {
                 log.warn("Scheduled sync for connection {} failed: {}", id, e.getClass().getSimpleName());
             }
         }
-        if (ran > 0) {
-            log.info("Scheduled bank sync refreshed {} connection(s)", ran);
-        }
+        return ran;
     }
 }

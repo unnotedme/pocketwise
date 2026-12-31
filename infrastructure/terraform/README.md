@@ -25,5 +25,6 @@ review step.
 
 ## Deliberate limits
 - **API desired count is 1** until the auth rate limiter moves to a shared store.
-- **Bank linking is off** (`POCKETWISE_BANK_PROVIDER=none`) until the API has a KMS-backed token cipher.
+- **Bank linking is off** until you set `plaid_client_id` (and `plaid_env=production` for real banks) and fill `PLAID_SECRET`.
+  Bank tokens are encrypted with the stack's KMS key.
 - One NAT gateway (cost); use one per AZ in production.

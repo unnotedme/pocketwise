@@ -7,6 +7,18 @@ _Last updated: 2026-12-31_
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
+## Real Canadian banks (branch `feature/canadian-banks`)
+- Fixed: Plaid's sign-in window could not be clicked, because our own dialog stayed on top of the page. The dialog now
+  steps aside and returns afterwards (`e2e/plaid-window.spec.ts`, with a stand-in window).
+- Fixed: Plaid returns no transactions in the first seconds after connecting, and we waited up to 6 hours to ask again.
+  We now check every 30 seconds for 15 minutes, and the page says transactions are on their way.
+- Added: AWS KMS encryption of bank tokens, which Plaid production requires; Terraform permissions and settings for it.
+- Added: `scripts/check-canadian-banks.py`, which asks Plaid whether it covers the major Canadian banks.
+- Checked 2026-12-31: API **265 tests passed**; web 50 unit tests, lint, tsc and production build clean; Playwright 19
+  passed, 5 skipped (desktop-only).
+- **Not verified**: real Plaid (sandbox or production), real AWS KMS, and which Canadian banks are covered. No Plaid or
+  AWS account was available. Terraform changes were not validated (Terraform isn't installed here).
+
 ## Staying signed in after a fast reload (merged into `develop`)
 - Reloading a page before it finished loading signed you out: the browser never stored the new refresh cookie, and
   `SessionService.rotate` treated the old one as stolen. Two tabs refreshing together could do the same.
@@ -96,7 +108,7 @@ https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not
   Google sign-up worked with a real account on localhost on 2026-12-31, after we fixed a `Referrer-Policy` that would have blocked Google's button; setup steps are in
   [SOCIAL_SIGN_IN.md](docs/development/SOCIAL_SIGN_IN.md).
 - **Terraform has not been validated, planned or applied** (Terraform isn't installed in this environment).
-- Open security findings: KMS cipher for bank tokens (bank linking off in production), per-instance rate limiter
+- Open security findings: per-instance rate limiter
   (API pinned to 1 instance), `'unsafe-inline'` scripts in the CSP, no MFA.
 - No penetration test, no lawyer review, no manual screen-reader pass.
 
@@ -423,7 +435,7 @@ reactive form reset could wipe text being typed.
 | `docker compose --profile full build` (API + web images) | Both images built (not yet started and smoke-tested as containers) |
 
 ## Known issues / limitations
-- Bank: Plaid untested against the real sandbox; Plaid production blocked on a KMS cipher; no mobile connect flow; no
+- Bank: Plaid untested against the real sandbox; Plaid production needs a Plaid account and an AWS KMS key; no mobile connect flow; no
   OAuth-institution redirect page; imported transactions stay locked after disconnecting; bank transactions aren't yet
   matched to bills or income (bills aren't marked paid automatically). See BANK_CONNECTIVITY.md.
 - The rate limiter runs in-process. Move it to a shared store (e.g. Redis) before running more than one API instance.

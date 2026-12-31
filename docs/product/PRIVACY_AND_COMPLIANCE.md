@@ -73,7 +73,7 @@ the terms before the beta opens to the public._
 | 4. Limiting collection | No bank credentials ever; only last 4 digits of account numbers; optional fields optional. | — |
 | 5. Limiting use, disclosure, retention | No selling or sharing of data; household members see only shared items. | Written retention schedule (audit logs, backups: 14 days PITR) and backup deletion after account deletion. |
 | 6. Accuracy | Users edit or delete their records; bank data refreshes from the source. | — |
-| 7. Safeguards | See `docs/security/SECURITY_REVIEW.md`. | Open findings there (KMS cipher, MFA, pen test). |
+| 7. Safeguards | See `docs/security/SECURITY_REVIEW.md`. | Open findings there (KMS cipher check on staging, MFA, pen test). |
 | 8. Openness | Privacy policy page exists. | Publish plain-language summary; lawyer review. |
 | 9. Individual access | JSON export (built this phase). | Human process for requests by email. |
 | 10. Challenging compliance | — | Complaint process and contact; mention the Office of the Privacy Commissioner. |

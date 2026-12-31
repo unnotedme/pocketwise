@@ -278,6 +278,9 @@ public class BankConnectionService {
                 default -> "The last sync with " + c.getInstitutionName() + " didn’t finish. Try syncing again.";
             };
         }
+        if (c.isAwaitingFirstTransactions()) {
+            return c.getInstitutionName() + " is still sending your transactions. They usually appear within a few minutes.";
+        }
         return null;
     }
 

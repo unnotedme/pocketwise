@@ -2,7 +2,7 @@
 
 import { syncedLabel, type BankConnection, type BankStatus, type ConnectionStatus } from '@pocketwise/types';
 import { FlaskConical, Link2, RefreshCw, Unplug } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,14 @@ export function ConnectBankButton({ variant = 'outline', onConnected }: {
 export function BankConnections() {
   const { data: status } = useBankStatus();
   const { data: connections, error } = useBankConnections(!!status);
+  const invalidate = useInvalidateFinance();
+  // When a background sync finishes, refresh the balances and transactions shown elsewhere too.
+  const synced = connections?.map((c) => c.lastSyncedAt).join();
+  const lastSynced = useRef(synced);
+  useEffect(() => {
+    if (lastSynced.current !== undefined && lastSynced.current !== synced) void invalidate();
+    lastSynced.current = synced;
+  }, [synced, invalidate]);
   if (!status) return null;
   const list = connections ?? [];
   return (

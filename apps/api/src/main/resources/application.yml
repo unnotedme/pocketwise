@@ -95,8 +95,9 @@ pocketwise:
   bank:
     # none (bank linking off) | mock (development only) | plaid
     provider: ${POCKETWISE_BANK_PROVIDER:none}
-    # local: AES-256-GCM with keys from the environment. kms: not implemented yet (required for Plaid production).
+    # local: AES-256-GCM with keys from the environment. kms: an AWS KMS key (required for Plaid production).
     cipher: ${POCKETWISE_BANK_CIPHER:local}
+    kms-key-id: ${POCKETWISE_BANK_KMS_KEY_ID:}
     active-key-id: ${POCKETWISE_BANK_TOKEN_KEY_ID:k1}
     token-keys:
       k1: ${POCKETWISE_BANK_TOKEN_KEY:}

@@ -59,10 +59,28 @@ resource "aws_iam_role_policy" "execution_secrets" {
   policy = data.aws_iam_policy_document.secrets.json
 }
 
-# Task roles: no AWS permissions yet. The API's future KMS cipher gets kms:Encrypt/Decrypt on the data key here.
+# Task roles: what the running containers may do. The API may only encrypt and decrypt bank tokens (below); web nothing.
 resource "aws_iam_role" "api_task" {
   name               = "${local.name}-api-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+}
+
+data "aws_iam_policy_document" "bank_tokens" {
+  statement {
+    actions   = ["kms:Encrypt", "kms:Decrypt"]
+    resources = [aws_kms_key.data.arn]
+    # Only with the context the API's token cipher sets, so this role can't decrypt anything else under the key.
+    condition {
+      test     = "Null"
+      variable = "kms:EncryptionContext:pocketwise.connection"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "api_bank_tokens" {
+  role   = aws_iam_role.api_task.id
+  policy = data.aws_iam_policy_document.bank_tokens.json
 }
 
 resource "aws_iam_role" "web_task" {
@@ -101,8 +119,13 @@ resource "aws_ecs_task_definition" "api" {
       { name = "POCKETWISE_CORS_ALLOWED_ORIGINS", value = "https://${var.domain_name}" },
       { name = "POCKETWISE_COOKIE_SECURE", value = "true" },
       { name = "POCKETWISE_EMAIL_PROVIDER", value = "resend" },
-      # Bank linking stays off until a KMS-backed cipher exists (see docs/development/BANK_CONNECTIVITY.md).
-      { name = "POCKETWISE_BANK_PROVIDER", value = "none" },
+      # Bank linking is off until plaid_client_id is set (see docs/development/BANK_CONNECTIVITY.md).
+      { name = "POCKETWISE_BANK_PROVIDER", value = var.plaid_client_id == "" ? "none" : "plaid" },
+      { name = "POCKETWISE_BANK_CIPHER", value = "kms" },
+      { name = "POCKETWISE_BANK_KMS_KEY_ID", value = aws_kms_key.data.arn },
+      { name = "PLAID_CLIENT_ID", value = var.plaid_client_id },
+      { name = "PLAID_ENV", value = var.plaid_env },
+      { name = "PLAID_WEBHOOK_URL", value = "https://${var.domain_name}/api/v1/webhooks/plaid" },
     ]
     secrets = concat(
       [{ name = "POCKETWISE_DB_PASSWORD", valueFrom = "${local.db_secret}:password::" }],

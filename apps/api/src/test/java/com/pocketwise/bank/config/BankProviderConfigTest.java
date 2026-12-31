@@ -16,7 +16,7 @@ class BankProviderConfigTest {
     static final String KEY = "ZGV2LW9ubHktYmFuay10b2tlbi1rZXktMzJieXRlcyE=";
 
     static BankProperties props(String provider, String cipher, String plaidEnv) {
-        return new BankProperties(provider, cipher, "k1", Map.of("k1", KEY), false, null, null, 0,
+        return new BankProperties(provider, cipher, "k1", Map.of("k1", KEY), null, false, null, null, 0,
                 new BankProperties.Plaid("id", "secret", plaidEnv, null, null, null, null));
     }
 
@@ -50,7 +50,7 @@ class BankProviderConfigTest {
                 Clock.systemUTC(), RestClient.builder(), JsonMapper.builder().build()))
                 .hasMessageContaining("kms");
         assertThatThrownBy(() -> BankProviderConfig.cipher(props("plaid", "kms", "production")))
-                .hasMessageContaining("isn't implemented");
+                .hasMessageContaining("POCKETWISE_BANK_KMS_KEY_ID");
         assertThat(BankProviderConfig.provider(props("plaid", "local", "sandbox"), env(), Clock.systemUTC(),
                 RestClient.builder(), JsonMapper.builder().build())).isPresent();
     }

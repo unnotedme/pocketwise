@@ -1,5 +1,6 @@
 package com.pocketwise.bank.config;
 
+import com.pocketwise.bank.crypto.AwsKmsTokenCipher;
 import com.pocketwise.bank.crypto.LocalAesGcmTokenCipher;
 import com.pocketwise.bank.crypto.TokenCipher;
 import com.pocketwise.bank.provider.BankDataProvider;
@@ -14,12 +15,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
+import software.amazon.awssdk.services.kms.KmsClient;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * Chooses the bank provider and token cipher, failing fast on unsafe combinations instead of silently
  * falling back: the mock is refused under the {@code prod} profile, and Plaid's production environment is
- * refused until a KMS-backed cipher exists.
+ * refused without managed keys ({@code cipher=kms}).
  */
 @Configuration
 public class BankProviderConfig {
@@ -45,7 +47,7 @@ public class BankProviderConfig {
             case "plaid" -> {
                 if ("production".equals(props.plaid().environment()) && !"kms".equals(props.cipher())) {
                     throw new IllegalStateException(
-                            "Plaid production requires pocketwise.bank.cipher=kms (not implemented yet)");
+                            "Plaid production requires managed keys: set POCKETWISE_BANK_CIPHER=kms and POCKETWISE_BANK_KMS_KEY_ID");
                 }
                 yield Optional.of(new PlaidBankDataProvider(props.plaid(), http, json, new PlaidWebhookVerifier(clock)));
             }
@@ -59,8 +61,13 @@ public class BankProviderConfig {
         }
         return switch (props.cipher()) {
             case "local" -> Optional.of(new LocalAesGcmTokenCipher(props.tokenKeys(), props.activeKeyId()));
-            case "kms" -> throw new IllegalStateException(
-                    "pocketwise.bank.cipher=kms isn't implemented yet; it arrives with the production infrastructure");
+            // Region and credentials come from the standard AWS chain (the task role when deployed).
+            case "kms" -> {
+                if (props.kmsKeyId() == null || props.kmsKeyId().isBlank()) {
+                    throw new IllegalStateException("pocketwise.bank.cipher=kms needs POCKETWISE_BANK_KMS_KEY_ID");
+                }
+                yield Optional.of(new AwsKmsTokenCipher(KmsClient.create(), props.kmsKeyId()));
+            }
             default -> throw new IllegalStateException("Unknown pocketwise.bank.cipher: " + props.cipher());
         };
     }

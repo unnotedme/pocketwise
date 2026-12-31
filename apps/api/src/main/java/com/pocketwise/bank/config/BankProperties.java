@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Bank connectivity settings ({@code pocketwise.bank.*}). {@code provider}: {@code none} (bank linking off),
  * {@code mock} (development only) or {@code plaid}. Token keys are base64 AES-256 keys by key id; the active
- * key encrypts, any listed key decrypts (rotation).
+ * key encrypts, any listed key decrypts (rotation). {@code kmsKeyId}: the AWS KMS key used when {@code cipher=kms}.
  */
 @ConfigurationProperties(prefix = "pocketwise.bank")
 public record BankProperties(
@@ -16,6 +16,7 @@ public record BankProperties(
         String cipher,
         String activeKeyId,
         Map<String, String> tokenKeys,
+        String kmsKeyId,
         boolean scheduledSyncEnabled,
         Duration scheduledSyncInterval,
         Duration manualSyncCooldown,

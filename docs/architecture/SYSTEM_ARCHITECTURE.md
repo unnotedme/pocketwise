@@ -97,7 +97,7 @@ All errors return RFC 9457 `application/problem+json` with stable extra fields:
 | `EmailSender` | SMTP → Mailpit (docker compose) | Resend (HTTP) or SMTP |
 | `BankDataProvider` | `MockBankDataProvider` (labelled "Development mock") | Plaid |
 | `PushSender` | Logging adapter (no tokens logged) | FCM, Web Push (VAPID) |
-| `TokenCipher` | AES-256-GCM with local key | AES-GCM with KMS-managed data key |
+| `TokenCipher` | AES-256-GCM with local key | AWS KMS (`cipher=kms`) |
 
 Adapters are selected by configuration (`pocketwise.email.provider`, etc.). Missing
 credentials in prod fail fast at startup instead of silently falling back to mocks.
