@@ -7,7 +7,7 @@ _Last updated: 2026-12-31_
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
-## Staying signed in after a fast reload (on `fix/refresh-rotation-grace`, not merged yet)
+## Staying signed in after a fast reload (merged into `develop`)
 - Reloading a page before it finished loading signed you out: the browser never stored the new refresh cookie, and
   `SessionService.rotate` treated the old one as stolen. Two tabs refreshing together could do the same.
 - A token rotated less than 30 s ago (`POCKETWISE_REFRESH_ROTATION_GRACE`, at most 5 min, `PT0S` = off) now gets the
