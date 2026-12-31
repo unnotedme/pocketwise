@@ -81,8 +81,8 @@ https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not
 ### Phase 7 known gaps
 - **Google/Apple sign-in is not in the mobile app** (needs native modules and provider setup); the API accepts the
   tokens the native SDKs produce, including Apple's hashed nonce.
-- **Not tested against the real Google or Apple services**: no client IDs here. Tests use a local key server.
-  2026-12-31: fixed a `Referrer-Policy` that would have blocked Google's button; setup steps are in
+- **Apple sign-in is not tested against the real service**: no client ID. Tests use a local key server.
+  Google sign-up worked with a real account on localhost on 2026-12-31, after we fixed a `Referrer-Policy` that would have blocked Google's button; setup steps are in
   [SOCIAL_SIGN_IN.md](docs/development/SOCIAL_SIGN_IN.md).
 - **Terraform has not been validated, planned or applied** (Terraform isn't installed in this environment).
 - Open security findings: KMS cipher for bank tokens (bank linking off in production), per-instance rate limiter

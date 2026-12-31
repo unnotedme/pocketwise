@@ -33,6 +33,7 @@ Apple accepts `localhost`.
 
 ## Limits
 - Web only. The mobile app has no Google or Apple buttons yet.
-- Not yet tried with real Google or Apple accounts; the tests use a stand-in key server.
+- Google was tried with a real account on localhost on 2026-12-31. Apple has not been tried with a real account. The
+  automated tests use a stand-in key server.
 - Straight after a password reset, reload the sign-in page if the Google button complains: the reset page's stricter
   privacy setting lasts until the next full page load.
