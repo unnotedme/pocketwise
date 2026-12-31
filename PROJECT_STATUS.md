@@ -7,7 +7,7 @@ _Last updated: 2026-12-31_
 https://github.com/unnotedme/pocketwise with CI passing. The beta itself has not started: it needs a deployed staging environment, a legal privacy review and the other gates in
 [BETA_PROGRAM.md](docs/product/BETA_PROGRAM.md).
 
-## Real Canadian banks (branch `feature/canadian-banks`)
+## Real Canadian banks (merged into `develop`)
 - Fixed: Plaid's sign-in window could not be clicked, because our own dialog stayed on top of the page. The dialog now
   steps aside and returns afterwards (`e2e/plaid-window.spec.ts`, with a stand-in window).
 - Fixed: Plaid returns no transactions in the first seconds after connecting, and we waited up to 6 hours to ask again.
