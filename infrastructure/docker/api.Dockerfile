@@ -8,7 +8,7 @@ COPY apps/api/src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -q -B package -DskipTests
 
 # ---- run ----
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S pocketwise && adduser -S pocketwise -G pocketwise
 WORKDIR /app
 COPY --from=build /src/target/pocketwise-api-*.jar app.jar
